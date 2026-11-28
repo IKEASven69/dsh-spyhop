@@ -1,0 +1,20 @@
+[package]
+name = "archmap-core"
+version.workspace = true
+edition.workspace = true
+description = "archmap 引擎库：协议读写/扫描/布局合并/保鲜/计时"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# D4：JS/TS 解析用 tree-sitter（Rust bindings；语法 crate 内嵌 C 源，MSVC 编译）。
+tree-sitter = "0.27"
+tree-sitter-javascript = "0.25"
+tree-sitter-typescript = "0.23.2"
+# K5：Rust 方言（mod 树 / use 路径）同走 tree-sitter；Cargo.toml 用 toml 解析（只读清单发现 crate 目标与依赖）。
+tree-sitter-rust = "0.24"
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
+
+[dev-dependencies]
+tempfile.workspace = true

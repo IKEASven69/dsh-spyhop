@@ -1,0 +1,7 @@
+# dsh-spyhop bundle patch：把 Spyhop 插件插入 profile 合成。
+# host 半：webServer 两条 prefix 路由——/dsh-spyhop/app（静态 ui 产物）与 /dsh-spyhop/api（本机 archmap 内核同源代理）。
+# 浏览器半由 package.json 的 dsh.client 声明 + exports["./client"] 提供（向宿主注册 main 槽 / 侧栏属 P2）。
+
+- insert:
+    - id: spyhop
+      name: 'dsh-spyhop'

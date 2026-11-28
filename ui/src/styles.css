@@ -1,0 +1,1594 @@
+/* archmap 应用壳样式：结构与视觉对照原型 canvas-workbench-proto.html v0.6（:3-160、:278-292），
+   作用域收在 .am-root 下，便于嵌入 dsh iframe 或其他宿主页面。 */
+:where(.am-root, .am-root *) { box-sizing: border-box; margin: 0; padding: 0; }
+:where(.am-root button) { font: inherit; color: inherit; background: none; border: 0; appearance: none; -webkit-appearance: none; }
+/* hidden 属性恒隐藏（author 的 display 会盖掉 UA 的 hidden 样式——图例/降级行/收束入口都靠它收放）。 */
+.am-root [hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+/* 独立页挂载点（index.html 的 #app）；嵌入其他宿主时由宿主给容器高度。 */
+#app { height: 100%; }
+.am-root {
+  color-scheme: light dark;
+  /* 宽度跟随容器（样式走查 #1，whale-11 多项目视图整版错位）：窗口 resize 后 root 不再停在旧宽度。 */
+  width: 100%;
+  /* 三级灰阶令牌（第 5 轮 S2 评审清单）：亮色主题灰值只允许 6 个——背景 #FAFAFA、卡片 #FFFFFF、
+     边框 #E5E7EB、主文字 #111827、次级 #6B7280、三级 #9CA3AF；chip/悬浮点等中性面由这 6 值派生
+     （color-mix），不引入第 7 个灰值。其余色相只作语义色（波及琥珀/警示红）与强调色。 */
+  --am-bg: light-dark(#FAFAFA, #0d1017);
+  --am-panel: light-dark(#FFFFFF, #141925);
+  --am-card: light-dark(#FFFFFF, #1c2232);
+  --am-ink: light-dark(#111827, #eef1f7);
+  --am-sub: light-dark(#6B7280, #a7b0c2);
+  --am-faint: light-dark(#9CA3AF, #6e7a94);
+  --am-line: light-dark(#E5E7EB, #364262);
+  /* 点阵网格基色与令牌分离（S3-3）：亮灯压暗态把网格按比例淡化（.am-root.am-dim .am-body），
+     聚光舞台之外整场下沉时底纹跟着退后。 */
+  --am-dotbase: light-dark(#E5E7EB, #1d2433);
+  --am-dot: var(--am-dotbase);
+  --am-accent: light-dark(#3B82F6, #5b95ff);
+  --am-hover: light-dark(#93C5FD, #3d5a8f);
+  /* 卡片 elevation 三态（评审清单）：默认 0 1px 2px / hover 0 4px 12px，选中见 .am-lit（2px 描边）。 */
+  --am-shadow-1: 0 1px 2px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, .35));
+  --am-shadow-2: 0 4px 12px light-dark(rgba(0, 0, 0, .08), rgba(0, 0, 0, .45));
+  /* 文件类型左色条（评审清单 4 色 + js 族沿用青色令牌 + 其余中性三级灰）。 */
+  --am-ty-ts: light-dark(#3B82F6, #5b95ff);
+  --am-ty-json: light-dark(#F59E0B, #f5b041);
+  --am-ty-md: light-dark(#10B981, #3dd68c);
+  --am-ty-yaml: light-dark(#8B5CF6, #b197fc);
+  --am-green: light-dark(#15803d, #3dd68c);
+  --am-amber: light-dark(#b45309, #f5b041);
+  /* 亮灯波及琥珀（S3）：辉光/光条/流动虚线用的亮琥珀（评审口径 #F59E0B）；文字用可读琥珀 --am-amber。 */
+  --am-glow: light-dark(#f59e0b, #f5b041);
+  --am-red: light-dark(#dc2626, #ff6b6b);
+  --am-purple: light-dark(#6d28d9, #b197fc);
+  --am-cyan: light-dark(#0e7490, #5fd0ee);
+  --am-chip: color-mix(in srgb, var(--am-line) 55%, var(--am-card));
+  --am-p0: light-dark(#3B82F6, #5b95ff);
+  --am-p1: light-dark(#8b5cf6, #c4b5fd);
+  --am-p2: light-dark(#db2777, #f472b6);
+  --am-p3: light-dark(#0f766e, #2dd4bf);
+  --am-p4: light-dark(#b45309, #f5b041);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--am-ink); font-size: 14px; line-height: 1.5;
+  height: 100%; display: flex; flex-direction: column; background: var(--am-bg); overflow: hidden;
+  position: relative; /* 弹窗遮罩/总览页的绝对定位基准（S4） */
+}
+.am-root[data-theme="light"] { color-scheme: light; }
+.am-root[data-theme="dark"] { color-scheme: dark; }
+
+/* ---------- SVG 图标系统（S4：单文件 symbol 集 + use 引用，禁 emoji） ---------- */
+.am-root .am-sprite { display: none; }
+/* 线性 2px：fill/stroke 是 SVG 可继承呈现属性，设在 <svg> 根即可穿透 <use> 影子树
+   （symbol 内路径不再自带 fill/stroke，统一从这走，颜色跟 currentColor）。 */
+.am-root .am-ic {
+  width: 16px; height: 16px; flex: none; display: block;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.am-root .am-lbtn { display: inline-flex; align-items: center; gap: 6px; }
+.am-root .am-lbtn .am-ic { width: 13px; height: 13px; }
+.am-root .am-aibtn { display: inline-flex; align-items: center; gap: 6px; }
+.am-root .am-aibtn .am-ic { width: 14px; height: 14px; }
+.am-root .am-zoom button { display: inline-flex; align-items: center; justify-content: center; }
+.am-root .am-zoom button .am-ic { width: 15px; height: 15px; }
+.am-root .am-rail button .ic { display: flex; }
+.am-root .am-rail button .ic .am-ic { width: 18px; height: 18px; }
+.am-root .am-dh button { display: flex; align-items: center; }
+.am-root .am-dh button .am-ic { width: 15px; height: 15px; }
+.am-root .am-addfiles summary { display: inline-flex; align-items: center; gap: 5px; }
+.am-root .am-addfiles summary .am-ic { width: 12px; height: 12px; }
+.am-root .am-btn { display: inline-flex; align-items: center; gap: 6px; }
+.am-root .am-btn .am-ic { width: 13px; height: 13px; }
+.am-root .am-pframe .ph button { display: inline-flex; align-items: center; gap: 4px; }
+.am-root .am-pframe .ph button .am-ic { width: 11px; height: 11px; }
+.am-root .am-banner .am-ic { color: var(--am-amber); }
+
+/* ---------- 工具条 ---------- */
+.am-root .am-tb { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; background: var(--am-panel); border-bottom: 1px solid var(--am-line); flex: none; }
+.am-root .am-logo { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.am-root .am-logo-mark { width: 10px; height: 10px; border-radius: 3px; background: var(--am-accent); }
+.am-root .am-tag { font-size: 12px; color: var(--am-sub); border: 1px solid var(--am-line); border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+.am-root .am-gap { flex: 1 1 8px; }
+.am-root .am-tbc { display: contents; }
+.am-root .am-seg { display: flex; padding: 3px; gap: 3px; background: var(--am-chip); border-radius: 9px; }
+.am-root .am-seg button { padding: 5px 14px; font-size: 13px; border-radius: 7px; color: var(--am-sub); cursor: pointer; white-space: nowrap; }
+.am-root .am-seg button[aria-pressed="true"] { background: var(--am-accent); color: light-dark(#fff, #0b1220); }
+.am-root .am-layers { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.am-root .am-layers-l { font-size: 12px; color: var(--am-sub); }
+.am-root .am-lbtn { border: 1px solid var(--am-line); color: var(--am-sub); border-radius: 99px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.am-root .am-lbtn[aria-pressed="true"] { background: var(--am-chip); color: var(--am-ink); border-color: color-mix(in srgb, var(--am-accent) 55%, var(--am-line)); }
+.am-root .am-lbtn[aria-disabled="true"], .am-root .am-aibtn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+/* 主按钮（快修① 2026-11-21 首轮实机反馈）：「打开项目」「重新扫描」是全产品最高频动作，
+   加大一档（padding/字号/图标）并给 accent 描边，视觉重量高于模式切换（am-seg）与收件箱（am-aibtn）。 */
+.am-root .am-pbtn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid color-mix(in srgb, var(--am-accent) 55%, var(--am-line)); background: var(--am-chip); color: var(--am-ink); border-radius: 99px; padding: 8px 16px; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.am-root .am-pbtn .am-ic { width: 16px; height: 16px; }
+.am-root .am-pbtn:not([disabled]):hover { border-color: var(--am-accent); color: var(--am-accent); }
+.am-root .am-pbtn[disabled] { opacity: .5; cursor: not-allowed; }
+/* 「更多图层」下拉（快修②）：规划中叠加层收纳位（details 原生开关）；summary 视觉与 am-lbtn 同族，
+   菜单面板与工作区菜单（am-wsmenu）一族 elevation。 */
+.am-root .am-lmore { position: relative; }
+.am-root .am-lmore summary { list-style: none; border: 1px solid var(--am-line); color: var(--am-sub); border-radius: 99px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.am-root .am-lmore summary::-webkit-details-marker { display: none; }
+.am-root .am-lmore[open] summary, .am-root .am-lmore summary:hover { color: var(--am-ink); border-color: color-mix(in srgb, var(--am-accent) 55%, var(--am-line)); }
+.am-root .am-lmore-m { position: absolute; top: calc(100% + 6px); left: 0; z-index: 9; display: flex; flex-direction: column; gap: 2px; min-width: 250px; padding: 6px; background: var(--am-panel); border: 1px solid var(--am-line); border-radius: 12px; box-shadow: 0 10px 32px light-dark(rgba(10, 14, 25, .16), rgba(0, 0, 0, .55)); animation: am-fadein .14s ease; }
+.am-root .am-lmore-m button { text-align: left; border: 0; background: transparent; padding: 8px 10px; font-size: 12.5px; color: var(--am-sub); border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.am-root .am-lmore-m button:hover { background: var(--am-chip); color: var(--am-ink); }
+.am-root .am-aibtn { border: 1px solid var(--am-line); background: var(--am-chip); border-radius: 9px; padding: 5px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+/* 按人过滤（M2 第 10 轮 D15）：画布工具条 label + 下拉，视觉与图层组同档。 */
+.am-root .am-ownerf { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--am-sub); white-space: nowrap; }
+.am-root .am-ownerf .am-dsort { padding: 4px 8px; font-size: 12.5px; max-width: 150px; }
+/* 回放时刻选择器（M3 R5a D26）：与按人过滤同款紧凑下拉；禁用态如实灰显（没有历史留档时）。 */
+.am-root .am-replayf { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--am-sub); white-space: nowrap; }
+.am-root .am-replayf .am-dsort { padding: 4px 8px; font-size: 12.5px; max-width: 190px; }
+.am-root .am-replayf .am-dsort:disabled { opacity: .55; cursor: not-allowed; }
+.am-root .am-zoom { display: flex; align-items: center; gap: 5px; }
+.am-root .am-zoom button { border: 1px solid var(--am-line); border-radius: 8px; width: 28px; height: 28px; line-height: 1; cursor: pointer; }
+.am-root .am-zp { font-size: 12.5px; color: var(--am-sub); min-width: 42px; text-align: center; }
+.am-root .am-zl { font-size: 12px; color: var(--am-sub); border: 1px solid var(--am-line); border-radius: 7px; padding: 3px 8px; min-width: 34px; text-align: center; white-space: nowrap; }
+.am-root .am-projs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.am-root .am-pchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--am-line); border-radius: 99px; padding: 4px 11px; font-size: 12.5px; color: var(--am-sub); cursor: pointer; white-space: nowrap; }
+.am-root .am-pchip[aria-pressed="true"] { background: var(--am-chip); color: var(--am-ink); border-color: color-mix(in srgb, var(--am-accent) 55%, var(--am-line)); }
+.am-root .am-pdot { width: 9px; height: 9px; border-radius: 99px; flex: none; display: inline-block; background: var(--am-pc, var(--am-sub)); }
+
+/* ---------- 框架：rail + 主区（总览页/画布页两个视图，S4） ---------- */
+.am-root .am-frame { display: flex; align-items: stretch; flex: 1; min-height: 0; }
+.am-root .am-rail { width: 78px; flex: none; background: var(--am-panel); border-right: 1px solid var(--am-line); display: flex; flex-direction: column; padding: 10px 0; gap: 2px; }
+.am-root .am-rail button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 4px; color: var(--am-sub); font-size: 12px; cursor: pointer; position: relative; border-left: 3px solid transparent; }
+.am-root .am-rail button[aria-current="true"] { color: var(--am-accent); border-left-color: var(--am-accent); background: var(--am-chip); }
+.am-root .am-rail button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.am-root .am-rail button:not([aria-disabled="true"]):hover { color: var(--am-ink); }
+/* 工作区入口（S5）：rail 底部（margin-top:auto 贴底），样式与 rail 按钮同语言；脏标记小圆点。 */
+.am-root .am-wsfoot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--am-line); }
+.am-root .am-wsbtn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 4px; color: var(--am-sub); font-size: 12px; cursor: pointer; width: 100%; position: relative; }
+.am-root .am-wsbtn:hover { color: var(--am-ink); }
+.am-root .am-wsbtn[aria-expanded="true"] { color: var(--am-accent); }
+.am-root .am-wsbtn .ic .am-ic { width: 18px; height: 18px; }
+.am-root .am-wsdot { position: absolute; top: 7px; right: 14px; width: 7px; height: 7px; border-radius: 99px; background: var(--am-glow); box-shadow: 0 0 0 2px var(--am-panel); }
+/* 工作区弹出菜单（S5）：rail 右侧、底部对齐；面板 elevation 同抽屉/弹窗一族（0 10px 32px）。 */
+.am-root .am-wsmenu {
+  position: absolute; left: 86px; bottom: 52px; width: 308px; max-height: min(420px, calc(100% - 96px));
+  display: flex; flex-direction: column; z-index: 8;
+  background: var(--am-panel); border: 1px solid var(--am-line); border-radius: 12px;
+  box-shadow: 0 10px 32px light-dark(rgba(10, 14, 25, .16), rgba(0, 0, 0, .55));
+  animation: am-fadein .14s ease;
+}
+.am-root .am-wsmenu[hidden] { display: none; }
+.am-root .am-wsm-h { font-size: 13.5px; font-weight: 600; color: var(--am-ink); padding: 12px 14px 0; }
+.am-root .am-wsm-sub { font-size: 11.5px; color: var(--am-faint); padding: 1px 14px 10px; border-bottom: 1px solid var(--am-line); }
+.am-root .am-wsm-note { font-size: 12px; color: var(--am-sub); padding: 12px 14px; }
+.am-root .am-wsm-list { overflow: auto; padding: 6px; }
+.am-root .am-wsm-empty { white-space: pre-line; font-size: 12.5px; color: var(--am-sub); padding: 14px 10px 10px; text-align: center; }
+.am-root .am-wsm-row { display: flex; align-items: center; gap: 4px; border-radius: 9px; }
+.am-root .am-wsm-row:hover { background: var(--am-chip); }
+.am-root .am-wsm-row.cur { background: color-mix(in srgb, var(--am-accent) 10%, transparent); }
+.am-root .am-wsm-open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 1px; text-align: left; padding: 7px 4px 7px 10px; cursor: pointer; border-radius: 9px; }
+.am-root .am-wsm-name { font-size: 13px; color: var(--am-ink); display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-root .am-wsm-row.cur .am-wsm-name { color: var(--am-accent); }
+.am-root .am-wsm-cur { flex: none; font-size: 10.5px; color: var(--am-accent); border: 1px solid color-mix(in srgb, var(--am-accent) 45%, transparent); border-radius: 99px; padding: 0 7px; line-height: 16px; }
+.am-root .am-wsm-meta { font-size: 11.5px; color: var(--am-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-root .am-wsm-del { flex: none; width: 28px; height: 28px; margin-right: 6px; border-radius: 8px; display: grid; place-items: center; color: var(--am-faint); cursor: pointer; }
+.am-root .am-wsm-del:hover { color: var(--am-red); background: color-mix(in srgb, var(--am-red) 10%, transparent); }
+.am-root .am-wsm-acts { border-top: 1px solid var(--am-line); padding: 10px; }
+.am-root .am-wsm-save { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.am-root .am-main { flex: 1; position: relative; display: flex; flex-direction: column; min-width: 0; }
+/* 页面视图：绝对定位铺满；隐藏页保持布局盒（visibility）——画布在总览页下仍能量尺寸，
+   切回不重排不丢相机（S4）。 */
+.am-root .am-view { position: absolute; inset: 0; }
+.am-root .am-view.am-off { visibility: hidden; }
+
+/* ---------- 画布 ---------- */
+.am-root .am-body { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle at 1px 1px, var(--am-dot) 1.2px, transparent 0) 0 0/24px 24px, var(--am-bg); touch-action: none; cursor: default; }
+.am-root .am-body.am-panning { cursor: grabbing; }
+.am-root .am-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; touch-action: none; }
+.am-root .am-edges { position: absolute; left: 0; top: 0; max-width: none; overflow: visible; pointer-events: none; display: block; }
+.am-root .am-empty { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); max-width: 560px; text-align: center; color: var(--am-sub); background: var(--am-panel); border: 1px solid var(--am-line); border-radius: 12px; padding: 18px 22px; }
+.am-root .am-empty b { color: var(--am-ink); font-weight: 500; }
+/* 空状态立绘（S4 品牌）：未开项目时的点缀。 */
+.am-root .am-empty-mascot { width: 104px; height: auto; display: block; margin: 0 auto 10px; border-radius: 12px; border: 1px solid var(--am-line); box-shadow: var(--am-shadow-1); user-select: none; }
+.am-root .am-empty-body p + p { margin-top: 4px; }
+/* 扫描进行中的空态（样式走查 #8）：品牌化 spinner + 一句话，首扫不再是空点阵。 */
+.am-root .am-empty-body .am-spin {
+  display: block; width: 26px; height: 26px; margin: 0 auto 10px;
+  border: 3px solid var(--am-line); border-top-color: var(--am-accent);
+  border-radius: 99px; animation: am-spin .9s linear infinite;
+}
+@keyframes am-spin { to { transform: rotate(360deg); } }
+/* 空功能态引导卡（快修③ 2026-11-21）：概要模式无功能时的第一眼——accent 描边强调 + 两条
+   建功能路径 + 直达按钮；文案不出现协议路径（PLAN §13.2 定稿词表口径）。 */
+.am-root .am-empty.am-guide { border-color: color-mix(in srgb, var(--am-accent) 45%, var(--am-line)); }
+.am-root .am-guide .am-guide-t { font-size: 16px; font-weight: 600; color: var(--am-ink); }
+.am-root .am-guide .am-guide-d { font-size: 13.5px; line-height: 1.5; color: var(--am-sub); }
+.am-root .am-guide .am-guide-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.am-root .am-guide .am-guide-btns .am-btn.pri { padding: 7px 16px; font-size: 13.5px; }
+/* 画布空态双按钮（P7 首次动线）：与总览空态同款——主 CTA「打开演示项目」+ 次按钮「打开我的项目文件夹」。 */
+.am-root .am-empty .am-empty-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.am-root .am-node { position: absolute; cursor: grab; transition: opacity .15s, box-shadow .15s; }
+.am-root .am-node.am-dragging { cursor: grabbing; transition: none; z-index: 2; }
+.am-root .am-f { width: 200px; background: var(--am-card); border: 1px solid var(--am-line); border-top: 3px solid var(--am-pc, var(--am-accent)); border-radius: 12px; padding: 11px 14px 12px; box-shadow: var(--am-shadow-1); }
+.am-root .am-f:hover { border-color: var(--am-hover); border-top-color: var(--am-pc, var(--am-accent)); box-shadow: var(--am-shadow-2); }
+.am-root .am-f .t { font-size: 16px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.am-root .am-f .s { font-size: 13px; color: var(--am-sub); margin-top: 4px; line-height: 1.4; overflow-wrap: anywhere; }
+.am-root .am-badges { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.am-root .am-bdg { font-size: 12.5px; line-height: 1; border-radius: 99px; padding: 5px 9px; background: var(--am-chip); color: var(--am-faint); white-space: nowrap; }
+.am-root .am-bdg.warn { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); }
+/* 数量比例条（S2 评审口径）：3px 高的轨道 + 按卡值/项目内最大值的比例填充；数值文本保留在条侧。 */
+.am-root .am-meter { display: flex; align-items: center; gap: 7px; margin-top: 10px; }
+.am-root .am-meter-track { flex: 1; height: 3px; border-radius: 2px; background: var(--am-line); overflow: hidden; }
+.am-root .am-meter-fill { height: 100%; border-radius: 2px; background: var(--am-pc, var(--am-accent)); }
+.am-root .am-meter-lb { font-size: 11.5px; color: var(--am-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.am-root .am-sat .am-meter { margin-top: 7px; }
+.am-root .am-sat .am-meter-fill { background: var(--am-ty-bar, var(--am-cyan)); }
+.am-root .am-codes { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--am-line); }
+.am-root .am-codes span { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--am-cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-root .am-sat { --am-ty-bar: var(--am-cyan); width: 200px; background: var(--am-card); border: 1px solid var(--am-line); border-left: 4px solid var(--am-ty-bar); border-radius: 10px; padding: 9px 12px 10px; box-shadow: var(--am-shadow-1); }
+.am-root .am-sat:hover { border-color: var(--am-hover); border-left-color: var(--am-ty-bar); box-shadow: var(--am-shadow-2); }
+.am-root .am-sat .t { font-size: 14px; font-weight: 500; line-height: 1.35; display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.am-root .am-sat .m { font-size: 12.5px; color: var(--am-sub); margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.am-root .am-sat.k-dir { --am-ty-bar: var(--am-faint); }
+/* 文件类型左色条（S2 评审清单 4 色）：.ts 蓝 / .json 橙 / .md 绿 / .yaml 紫；js 族沿用青色令牌；
+   其余扩展名（.rs/.toml/无扩展名…）落到中性三级灰，成体系不发散。 */
+.am-root .am-sat[data-ty] { --am-ty-bar: var(--am-faint); }
+.am-root .am-sat[data-ty="ts"], .am-root .am-sat[data-ty="tsx"] { --am-ty-bar: var(--am-ty-ts); }
+.am-root .am-sat[data-ty="js"], .am-root .am-sat[data-ty="mjs"], .am-root .am-sat[data-ty="cjs"], .am-root .am-sat[data-ty="jsx"] { --am-ty-bar: var(--am-cyan); }
+.am-root .am-sat[data-ty="json"] { --am-ty-bar: var(--am-ty-json); }
+.am-root .am-sat[data-ty="md"], .am-root .am-sat[data-ty="markdown"] { --am-ty-bar: var(--am-ty-md); }
+.am-root .am-sat[data-ty="yaml"], .am-root .am-sat[data-ty="yml"] { --am-ty-bar: var(--am-ty-yaml); }
+.am-root .am-pill { font-size: 11.5px; line-height: 1; border-radius: 5px; padding: 4px 7px; background: var(--am-chip); color: var(--am-faint); white-space: nowrap; max-width: 168px; overflow: hidden; text-overflow: ellipsis; }
+/* LOD 色块档（S2，z<30%，root[data-lod="block"] + .am-block 由渲染层挂）：卡片退化纯色块——
+   功能卡填项目色、文件卡填类型色（--am-ty-bar）、目录卡中性灰，只留数量文本（.am-blockn 白字）。
+   最小可读尺寸（样式走查 #9，--am-z=相机 z 由渲染层写入）：内边距/字号按 1/z 反向放大 + 世界坐标
+   最小尺寸下限，屏幕像素尺寸恒定——25% 缩放下不再是几条不可见的浅灰小条；sat 块底色加深对比。 */
+.am-root .am-node.am-block {
+  border: 0; border-radius: 8px;
+  padding: calc(8px / var(--am-z, 1)) calc(12px / var(--am-z, 1));
+  min-width: calc(64px / var(--am-z, 1)); min-height: calc(26px / var(--am-z, 1));
+  box-shadow: var(--am-shadow-1);
+}
+.am-root .am-node.am-block:hover { box-shadow: var(--am-shadow-2); }
+.am-root .am-f.am-block { background: color-mix(in srgb, var(--am-pc, var(--am-accent)) 88%, black); }
+.am-root .am-sat.am-block { background: color-mix(in srgb, var(--am-ty-bar, var(--am-faint)) 72%, black); }
+.am-root .am-node.am-block .am-blockn {
+  font-size: calc(13px / var(--am-z, 1)); font-weight: 500; line-height: 1.3; color: #fff;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.am-root .am-pill.path { font-family: ui-monospace, Consolas, monospace; }
+.am-root .am-pill.shared { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); }
+/* 选中态（评审口径）：2px #3B82F6 描边 + hover 档阴影；放在 hover 规则之后，覆盖不被抢。 */
+.am-root .am-node.am-lit { box-shadow: 0 0 0 2px var(--am-accent), var(--am-shadow-2); }
+/* 橡皮筋框选（F4）：Shift+拖空白出选框，命中文件卡贴青色描边（与波及琥珀、选中蓝环区分）。 */
+.am-root .am-marquee { position: absolute; pointer-events: none; border: 1.5px dashed var(--am-accent); background: color-mix(in srgb, var(--am-accent) 10%, transparent); border-radius: 4px; z-index: 3; }
+.am-root .am-node.am-marq { box-shadow: 0 0 0 2.5px var(--am-cyan), 0 4px 14px light-dark(rgba(14,116,144,.22), rgba(95,208,238,.3)); }
+/* 亮灯波及（S3 演示级重做 + S3-2 评审返工）：
+   · 压暗拉满——未波及卡 opacity .25 且剥掉全部卡面（无边框/无底色/无阴影/色条转中性，
+     清单徽章比例条一并隐去），只留幽灵标题；画布加舞台罩板（舞台外压暗 ~5%、舞台内提亮镂空），
+     琥珀是画布唯一高饱和元素；
+   · 涟漪逐跳点亮——波及卡按跳数阶梯 300ms 延迟从 scale(.96) 弹入（backwards 填充 = 延迟未到前不可见）；
+   · 四档跳数视觉强度（评审返工：层次可数、辉光随跳数衰减）——一跳实边+辉光+琥珀底+顶部光条，
+     二跳实边无辉光，三跳边框 70%，四跳+虚边 40%；每张波及卡带同心涟漪圈（+4px/+10px，
+     透明度随圈序与跳数递减），替换旧的单圈虚线框。 */
+.am-root .am-node.am-wave {
+  animation: am-ripple .5s cubic-bezier(.22, 1, .36, 1) backwards;
+  animation-delay: calc(var(--am-hop, 1) * .3s);
+  /* 四档统一用 outline 画档位边（不改 border 盒模型）；原 1px 边框与类型/项目色条在亮灯态让位琥珀；
+     基础投影关掉（一跳的辉光即阴影，其余档保持干净轮廓）。 */
+  outline: 2px solid var(--am-glow);
+  outline-offset: -1px;
+  border-color: transparent;
+  box-shadow: none;
+  --am-ring1: 50%;
+  --am-ring2: 24%;
+}
+.am-root .am-node.am-wave.am-f { border-top-color: transparent; }
+.am-root .am-node.am-wave.am-sat { border-left-color: color-mix(in srgb, var(--am-glow) 85%, transparent); }
+@keyframes am-ripple { from { transform: scale(.96); opacity: 0; } }
+.am-root .am-node.am-wave.d1 {
+  box-shadow: 0 0 0 2px var(--am-glow), 0 0 24px light-dark(rgba(245, 158, 11, .35), rgba(245, 176, 65, .4));
+  background: light-dark(#fffbeb, color-mix(in srgb, var(--am-glow) 14%, var(--am-card)));
+}
+.am-root .am-node.am-wave.d1::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--am-glow) 30%, var(--am-glow) 70%, transparent);
+}
+.am-root .am-f.am-wave.d1::before { border-radius: 12px 12px 0 0; }
+.am-root .am-sat.am-wave.d1::before { border-radius: 10px 10px 0 0; }
+.am-root .am-node.am-wave.d2 { --am-ring1: 34%; --am-ring2: 16%; }
+.am-root .am-node.am-wave.d3 {
+  outline-color: color-mix(in srgb, var(--am-glow) 70%, transparent);
+  --am-ring1: 24%;
+  --am-ring2: 11%;
+}
+.am-root .am-node.am-wave.d4 {
+  outline-style: dashed;
+  outline-color: color-mix(in srgb, var(--am-glow) 40%, transparent);
+  --am-ring1: 15%;
+  --am-ring2: 7%;
+}
+/* 同心涟漪圈（S3-2 评审返工）：:after 双圈——内圈 border 在卡外 +4px，外圈 outline 再 +5px（+10px），
+   透明度由档位变量（--am-ring1/2）按跳数递减，替换旧的单圈虚线外环。 */
+.am-root .am-node.am-wave::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 16px; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--am-glow) var(--am-ring1), transparent);
+  outline: 1px solid color-mix(in srgb, var(--am-glow) var(--am-ring2), transparent);
+  outline-offset: 5px;
+}
+.am-root .am-sat.am-wave::after { border-radius: 14px; }
+.am-root .am-node.am-block.am-wave::after { border-radius: 12px; }
+.am-root .am-node.am-block.am-wave { background: var(--am-glow); }
+.am-root .am-node.am-block.am-wave.d3 { background: color-mix(in srgb, var(--am-glow) 70%, transparent); }
+.am-root .am-node.am-block.am-wave.d4 { background: color-mix(in srgb, var(--am-glow) 40%, transparent); }
+/* 跳数内容衰减（S3-3 评审）：层次不止停在边框——卡面内容（标题/副标题/清单/比例条/徽章/数量文本）
+   透明度随跳数下降：一跳 100% / 二跳 92% / 三跳 80% / 四跳及以上 65%（--am-fade 由渲染层按跳数写入）。 */
+.am-root .am-node.am-wave > .t,
+.am-root .am-node.am-wave > .s,
+.am-root .am-node.am-wave > .m,
+.am-root .am-node.am-wave > .am-badges,
+.am-root .am-node.am-wave > .am-meter,
+.am-root .am-node.am-wave > .am-codes,
+.am-root .am-node.am-wave > .am-blockn { opacity: var(--am-fade, 1); }
+/* 源点权重（S3-3 评审）：亮灯态的选中源头卡必须比一跳波及卡更重，传播叙事的起点不能被琥珀抢戏——
+   蓝色柔光 halo（5px 扩散 + 24px 落影）+ 描边加粗 3.5px（全边统一蓝，含功能卡顶条/文件卡左色条）。
+   只在亮灯态生效；普通选中保持评审口径的 2px 描边。 */
+.am-root.am-dim .am-node.am-lit {
+  border-width: 3.5px;
+  border-color: var(--am-accent);
+  box-shadow: 0 0 0 5px light-dark(rgba(37, 99, 235, .14), rgba(91, 149, 255, .18)),
+    0 8px 24px light-dark(rgba(37, 99, 235, .18), rgba(91, 149, 255, .22));
+}
+/* 压暗（样式走查 #10 修订）：整卡（含卡面底色与边框）保留极淡剪影——透明度 15%，不再「剥掉卡面
+   只留裸文字」（裸文件名像渲染残影）；清单、徽章、比例条、副标题仍隐去，只留标题；
+   悬停唤醒恢复卡面，保证画布上其余卡片仍可达可点。 */
+.am-root.am-dim .am-node:not(.am-lit):not(.am-wave) {
+  opacity: .15;
+  box-shadow: none;
+}
+.am-root.am-dim .am-node:not(.am-lit):not(.am-wave) .am-codes { display: none; }
+.am-root.am-dim .am-node:not(.am-lit):not(.am-wave) .am-badges,
+.am-root.am-dim .am-node:not(.am-lit):not(.am-wave) .am-meter,
+.am-root.am-dim .am-node:not(.am-lit):not(.am-wave) .am-pill,
+.am-root.am-dim .am-node:not(.am-lit):not(.am-wave) .s { visibility: hidden; }
+.am-root.am-dim .am-node:not(.am-lit):not(.am-wave):hover {
+  opacity: 1;
+  background: var(--am-card);
+  border-color: var(--am-hover);
+  border-left-color: var(--am-ty-bar, var(--am-line));
+  border-top-color: var(--am-pc, var(--am-accent));
+  box-shadow: var(--am-shadow-2);
+}
+/* 色块档（LOD z<30%）的压暗与波及：无标题卡退化为中性灰块 / 琥珀块（档位透明度随跳数衰减）。 */
+.am-root.am-dim .am-node.am-block:not(.am-lit):not(.am-wave) { background: var(--am-line); }
+/* 幽灵清场（S3-2 聚焦布局）：舞台内的无关卡整卡隐去，舞台里只讲波及故事。 */
+.am-root .am-node.am-out { visibility: hidden; }
+/* 波及舞台（S3-2 镂空罩板 + S3-3 暖光舞台）：超大扩散阴影把舞台外压暗 ~5%，舞台内不再是中性画布底，
+   改暖色渐变（#FFF8EC→#FFF3DD）+ 极淡琥珀内发光——「亮灯舞台」成立；琥珀细边框圈出波及子图，
+   徽章骑在其顶边（见 .am-wavebadge）。顶边线由 ::before/::after 两段绘制：徽章骑边处留 ~6px 缺口
+   （--am-gapw 由渲染层按徽章实测宽度写入），消除「容器边线顶在胶囊边缘」的接缝。 */
+.am-root .am-stage {
+  position: absolute; display: none; border-radius: 22px; pointer-events: none;
+  border: 1.5px solid color-mix(in srgb, var(--am-glow) 32%, transparent);
+  border-top-width: 0;
+}
+.am-root .am-stage::before,
+.am-root .am-stage::after {
+  content: ''; position: absolute; top: 0; height: 1.5px;
+  width: max(0px, calc(50% - var(--am-gapw, 220px) / 2));
+  background: color-mix(in srgb, var(--am-glow) 32%, transparent);
+}
+.am-root .am-stage::before { left: 0; border-radius: 22px 0 0 0; }
+.am-root .am-stage::after { right: 0; border-radius: 0 22px 0 0; }
+.am-root.am-dim .am-stage {
+  display: block;
+  background: linear-gradient(180deg, light-dark(#FFF8EC, color-mix(in srgb, var(--am-glow) 10%, #141925)),
+    light-dark(#FFF3DD, color-mix(in srgb, var(--am-glow) 16%, #141925)));
+  box-shadow: 0 0 0 100000px light-dark(rgba(17, 24, 39, .05), rgba(0, 0, 0, .22)),
+    inset 0 0 26px light-dark(rgba(245, 158, 11, .10), rgba(245, 176, 65, .07));
+}
+/* 点阵网格同步淡化（S3-3 评审）：整场压暗时画布底纹一起退后，聚光舞台成为唯一亮区。 */
+.am-root.am-dim .am-body { --am-dot: color-mix(in srgb, var(--am-dotbase) 45%, transparent); }
+/* 徽章 → 起源节点的细连线（S3-2）：沿舞台顶边走到源头中轴再垂直落下，端点小圆点。 */
+.am-root .am-leader { fill: none; stroke: var(--am-glow); stroke-width: 1.5; opacity: .85; }
+.am-root .am-leader-dot { fill: var(--am-glow); }
+.am-root.am-dim .am-edge:not(.am-lit) { opacity: .06; }
+.am-root.am-dim .am-elabel:not(.am-lit) { opacity: .06; }
+.am-root.am-dim .am-pframe { opacity: .25; }
+/* 右栏波及行悬停联动（S3）：琥珀加粗描边指出对应画布卡，与选中蓝环、波及环区分；
+   !important 压过四档波及样式（联动指示必须最响）。 */
+.am-root .am-node.am-link { box-shadow: 0 0 0 3px var(--am-glow), 0 0 22px light-dark(rgba(245, 158, 11, .35), rgba(245, 176, 65, .4)) !important; }
+/* 波及边流动虚线（S3）：stroke-dasharray 6 4 + dashoffset 循环流动（周期 = 6+4 = 10px，无缝），颜色统一琥珀。 */
+.am-root .am-edge { fill: none; stroke-width: 2.2; transition: opacity .15s; }
+.am-root .am-edge.flow { stroke: var(--am-accent); stroke-width: 2.6; opacity: .95; }
+.am-root .am-edge.spine { stroke: var(--am-faint); stroke-width: 1.8; opacity: .5; }
+.am-root .am-edge.shared { stroke: var(--am-amber); stroke-dasharray: 7 6; opacity: .8; }
+.am-root .am-edge.import { stroke: var(--am-amber); stroke-dasharray: 7 6; }
+.am-root .am-edge.am-lit {
+  stroke: var(--am-glow);
+  stroke-dasharray: 6 4;
+  animation: am-dash .7s linear infinite;
+}
+@keyframes am-dash { to { stroke-dashoffset: -10; } }
+.am-root .am-elabel { font-size: 12px; fill: var(--am-faint); paint-order: stroke; stroke: var(--am-bg); stroke-width: 5px; stroke-linejoin: round; }
+.am-root .am-elabel.am-lit { opacity: 1; fill: var(--am-glow); font-weight: 500; }
+/* 悬浮波及徽章（S3 琥珀底大字；S3-2 锚定：位置由渲染层按舞台顶边中点实时给出，骑在舞台顶边，
+   加一条 leader 细连线指向起源节点；越出视口时钳回边缘。S3-3 冲击力返工：奶油渐变填充
+   （#FFF7E6→#FFECC4）+ 1.5px 琥珀实边 + 柔影（评审口径 rgba(217,119,6,.28)）+ 极淡外圈辉光，
+   不再是无投影平贴胶囊；行高收紧到 1.2 让骑边几何更稳（半高 ≤ 舞台呼吸带）。 */
+.am-root .am-wavebadge {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) scale(.94);
+  background: linear-gradient(180deg, light-dark(#FFF7E6, color-mix(in srgb, var(--am-glow) 18%, #141925)),
+    light-dark(#FFECC4, color-mix(in srgb, var(--am-glow) 28%, #141925)));
+  border: 1.5px solid var(--am-glow);
+  color: var(--am-amber);
+  border-radius: 99px; padding: 8px 18px; font-size: 15px; line-height: 1.2; font-weight: 600; letter-spacing: .02em;
+  white-space: nowrap; pointer-events: none; z-index: 4;
+  box-shadow: 0 0 0 3px light-dark(rgba(245, 158, 11, .14), rgba(245, 176, 65, .12)),
+    0 6px 20px light-dark(rgba(217, 119, 6, .28), rgba(0, 0, 0, .45));
+  opacity: 0; visibility: hidden; transition: opacity .2s, transform .2s, visibility 0s linear .2s;
+}
+.am-root .am-wavebadge.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); transition: opacity .2s, transform .2s, visibility 0s; }
+.am-root .am-pframe { position: absolute; border: 2px dashed color-mix(in srgb, var(--am-pc) 55%, var(--am-line)); border-radius: 16px; pointer-events: none; }
+.am-root .am-pframe .pbar { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; border-radius: 14px 0 0 14px; background: linear-gradient(var(--am-pc), transparent 70%); opacity: .55; }
+.am-root .am-pframe .ph { position: absolute; top: -13px; left: 16px; display: flex; align-items: center; gap: 8px; background: var(--am-panel); border: 1px solid var(--am-line); border-radius: 99px; padding: 3px 6px 3px 12px; font-size: 12.5px; color: var(--am-ink); pointer-events: auto; max-width: calc(100% - 32px); }
+.am-root .am-pframe .ph .pstruct { color: var(--am-faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-root .am-pframe .ph button { border: 1px solid var(--am-line); border-radius: 99px; padding: 2px 9px; font-size: 11.5px; color: var(--am-accent); cursor: pointer; white-space: nowrap; }
+.am-root .am-pframe .ph button:hover { background: var(--am-chip); }
+.am-root .am-pframe .ph button.pname { border: 0; padding: 0; color: var(--am-ink); font-size: 12.5px; }
+.am-root .am-pframe .ph button.pname:hover { background: none; text-decoration: underline; }
+.am-root .am-pframe .ph .am-pdot { background: var(--am-pc); }
+
+/* ---------- 抽屉 ---------- */
+.am-root .am-drawer { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 320px; background: var(--am-panel); border: 1px solid var(--am-line); border-radius: 12px; box-shadow: 0 10px 32px light-dark(rgba(10,14,25,.16), rgba(0,0,0,.55)); transform: translateX(calc(100% + 24px)); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; display: flex; flex-direction: column; z-index: 6; }
+.am-root .am-drawer.open { transform: none; visibility: visible; transition: transform .22s ease, visibility 0s; }
+.am-root .am-dh { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--am-line); }
+.am-root .am-dh .ttl { font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.am-root .am-dh button { margin-left: auto; font-size: 20px; line-height: 1; color: var(--am-sub); cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.am-root .am-db { padding: 14px 16px 18px; overflow: auto; flex: 1; font-size: 13.5px; line-height: 1.6; }
+.am-root .am-h { font-size: 12px; font-weight: 500; color: var(--am-sub); letter-spacing: .04em; margin: 16px 0 7px; }
+.am-root .am-h:first-child { margin-top: 0; }
+.am-root .am-row { display: flex; align-items: center; gap: 8px; padding: 6px 9px; margin: 0 -9px; border-radius: 7px; }
+.am-root .am-row.click { cursor: pointer; }
+.am-root .am-row.click:hover { background: var(--am-chip); }
+.am-root .am-row .sub { color: var(--am-sub); font-size: 12.5px; margin-left: auto; white-space: nowrap; }
+/* 波及清单行（S3 跳数缩进 + S3-2 两列右对齐）：按跳数阶梯缩进 + 琥珀竖线；
+   标签列与跳数列同行（keep-all + 单行省略，不再断词换行），文件波及附目录路径列（第二行右对齐，
+   省略号截长路径，完整路径悬停可见）——左缘阶梯、右缘对齐成两条秩序线。 */
+.am-root .am-row.am-hoprow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  row-gap: 1px;
+  align-items: baseline;
+  margin-left: calc(6px + (var(--am-hop, 1) - 1) * 18px);
+  border-left: 3px solid color-mix(in srgb, var(--am-glow) 65%, transparent);
+  border-radius: 2px 7px 7px 2px;
+}
+.am-root .am-row.am-hoprow .am-hoplb {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: keep-all;
+}
+.am-root .am-row.am-hoprow .am-hoptag {
+  color: var(--am-amber); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.am-root .am-row.am-hoprow .am-hoppath {
+  grid-column: 1 / -1;
+  text-align: right;
+  color: var(--am-faint);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: keep-all;
+}
+.am-root .am-db code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--am-chip); border-radius: 5px; padding: 2px 6px; overflow-wrap: anywhere; }
+.am-root .am-warn { background: color-mix(in srgb, var(--am-amber) 12%, transparent); border: 1px solid color-mix(in srgb, var(--am-amber) 40%, transparent); color: var(--am-amber); border-radius: 9px; padding: 8px 11px; margin-bottom: 6px; }
+.am-root .am-acts { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.am-root .am-btn { border: 1px solid var(--am-line); border-radius: 8px; padding: 7px 13px; font-size: 13px; cursor: pointer; }
+.am-root .am-btn.pri { background: var(--am-accent); border-color: var(--am-accent); color: light-dark(#fff, #0b1220); }
+/* disabled 主按钮（样式走查 #12）：灰底灰字表达禁用，不用 accent 色 ×0.5——不再像「字发虚的蓝按钮」。 */
+.am-root .am-btn.pri:disabled { background: var(--am-chip); border-color: var(--am-line); color: var(--am-faint); }
+.am-root .am-btn:disabled { opacity: .6; cursor: not-allowed; }
+.am-root .am-btn.danger { border-color: color-mix(in srgb, var(--am-red) 55%, var(--am-line)); color: var(--am-red); }
+.am-root .am-input { width: 100%; box-sizing: border-box; border: 1px solid var(--am-line); border-radius: 8px; padding: 7px 10px; font-size: 13.5px; color: var(--am-ink); background: var(--am-card); font-family: inherit; }
+.am-root .am-input:focus { outline: 2px solid var(--am-accent); outline-offset: 1px; border-color: var(--am-accent); }
+.am-root .am-mini { margin-left: auto; border: 1px solid var(--am-line); border-radius: 6px; padding: 2px 8px; font-size: 11.5px; color: var(--am-sub); cursor: pointer; white-space: nowrap; }
+.am-root .am-mini:hover { background: var(--am-chip); color: var(--am-red); border-color: color-mix(in srgb, var(--am-red) 45%, var(--am-line)); }
+.am-root .am-row .am-mini { margin-left: auto; }
+.am-root .am-row code { cursor: pointer; }
+.am-root .am-note { color: var(--am-sub); font-size: 12.5px; padding: 4px 0; }
+/* F4 建功能/编辑：添加文件候选清单（<details> 展开 + 限高滚动）。 */
+.am-root .am-addfiles { margin-top: 8px; }
+.am-root .am-addfiles summary { cursor: pointer; color: var(--am-accent); font-size: 12.5px; }
+.am-root .am-addlist { max-height: 220px; overflow: auto; margin-top: 6px; border-top: 1px dashed var(--am-line); padding-top: 4px; }
+
+/* ---------- 横幅 / 提示 / 状态条 ---------- */
+.am-root .am-banner { position: absolute; top: 12px; left: 50%; transform: translate(-50%, -70px); background: color-mix(in srgb, var(--am-amber) 14%, var(--am-panel)); border: 1px solid color-mix(in srgb, var(--am-amber) 45%, transparent); color: var(--am-amber); border-radius: 10px; padding: 9px 18px; font-size: 13px; transition: transform .25s ease; max-width: calc(100% - 356px); text-align: center; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.am-root .am-banner.show { transform: translate(-50%, 0); }
+/* 重锚横幅的操作按钮（F5）：确认是横幅本色（amber 描边），忽略弱化；横幅本体可带按钮，不挡画布拖动（pointerdown 已排除 .am-banner）。 */
+.am-root .am-banner button { border: 1px solid color-mix(in srgb, var(--am-amber) 55%, transparent); border-radius: 99px; padding: 3px 12px; font-size: 12.5px; color: var(--am-amber); background: color-mix(in srgb, var(--am-amber) 10%, transparent); cursor: pointer; white-space: nowrap; }
+.am-root .am-banner button:hover { background: color-mix(in srgb, var(--am-amber) 22%, transparent); }
+.am-root .am-banner button.ghost { border-color: var(--am-line); color: var(--am-sub); background: transparent; }
+/* 回放横幅（M3 R5a D26，定稿表 #7）：编辑态/回放态的视觉区分——强调蓝本色 + 常驻显隐
+   （hidden 直切，不用滑入动画：回放是状态切换不是提示）。放在重锚横幅（琥珀，top 12px）
+   之下错位，两横幅同现时不互相盖。 */
+.am-root .am-replay { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; background: color-mix(in srgb, var(--am-accent) 12%, var(--am-panel)); border: 1px solid color-mix(in srgb, var(--am-accent) 45%, transparent); color: var(--am-ink); border-radius: 10px; padding: 9px 18px; font-size: 13px; max-width: calc(100% - 356px); text-align: center; z-index: 3; box-shadow: var(--am-shadow-2); }
+.am-root .am-replay[hidden] { display: none; }
+.am-root .am-replay-main { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.am-root .am-replay-head { color: var(--am-ink); font-weight: 600; }
+.am-root .am-replay button { border: 1px solid color-mix(in srgb, var(--am-accent) 55%, transparent); border-radius: 99px; padding: 3px 12px; font-size: 12.5px; color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 10%, transparent); cursor: pointer; white-space: nowrap; }
+.am-root .am-replay button:hover { background: color-mix(in srgb, var(--am-accent) 22%, transparent); }
+.am-root .am-replay-note { font-size: 12px; color: var(--am-sub); line-height: 1.45; }
+/* 功能层引导横幅（快修③ 2026-11-21）：唯一活跃项目无功能且在详细模式（文件堆可见）时指路
+   建功能；accent 本色族（同回放横幅），重锚横幅在显时让位不抢位；hidden 直切。 */
+.am-root .am-gbanner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; background: color-mix(in srgb, var(--am-accent) 12%, var(--am-panel)); border: 1px solid color-mix(in srgb, var(--am-accent) 45%, transparent); color: var(--am-ink); border-radius: 10px; padding: 9px 18px; font-size: 13px; max-width: calc(100% - 356px); text-align: center; z-index: 3; box-shadow: var(--am-shadow-2); }
+.am-root .am-gbanner[hidden] { display: none; }
+/* 0.2.1 打磨：详情抽屉开着时引导横幅让位（实机走查发现横幅右半被 320px 抽屉压住切字）。 */
+@supports selector(:has(*)) {
+  .am-root:has(.am-drawer.open) .am-gbanner { left: auto; right: 356px; transform: none; }
+}
+.am-root .am-gbanner button { border: 1px solid color-mix(in srgb, var(--am-accent) 55%, transparent); border-radius: 99px; padding: 3px 12px; font-size: 12.5px; color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 10%, transparent); cursor: pointer; white-space: nowrap; }
+.am-root .am-gbanner button:hover { background: color-mix(in srgb, var(--am-accent) 22%, transparent); }
+.am-root .am-gbanner button.ghost { border-color: var(--am-line); color: var(--am-sub); background: transparent; }
+/* 内核失联横幅（2026-11-23 实机验收 B4②修复）：全局顶部浮条（所有页面可见，位置挂在
+   .am-root 直下），红色族描边示警；「重启内核」一键自救在横幅上直接给。 */
+.am-root .am-kdown { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; background: color-mix(in srgb, var(--am-red) 10%, var(--am-panel)); border: 1px solid color-mix(in srgb, var(--am-red) 55%, transparent); color: var(--am-ink); border-radius: 10px; padding: 9px 18px; font-size: 13px; max-width: calc(100% - 40px); text-align: center; z-index: 6; box-shadow: var(--am-shadow-2); }
+.am-root .am-kdown[hidden] { display: none; }
+.am-root .am-kdown .am-kdown-t { color: var(--am-red); font-weight: 600; }
+.am-root .am-kdown button { border: 1px solid color-mix(in srgb, var(--am-red) 55%, transparent); border-radius: 99px; padding: 3px 12px; font-size: 12.5px; color: var(--am-red); background: transparent; cursor: pointer; white-space: nowrap; }
+.am-root .am-kdown button:hover { background: color-mix(in srgb, var(--am-red) 14%, transparent); }
+/* 自动更新降级横幅（0.2.0 P6 事件推送）：实时推送不可用时的白话提示，琥珀族（非故障，只是
+   换了慢速兜底）；位置在内核失联横幅之下（top 104px），两者同现时不叠字。 */
+.am-root .am-sdown { position: fixed; top: 104px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; background: color-mix(in srgb, var(--am-amber) 12%, var(--am-panel)); border: 1px solid color-mix(in srgb, var(--am-amber) 50%, transparent); color: var(--am-ink); border-radius: 10px; padding: 9px 18px; font-size: 13px; max-width: calc(100% - 40px); text-align: center; z-index: 6; box-shadow: var(--am-shadow-2); }
+.am-root .am-sdown[hidden] { display: none; }
+.am-root .am-sdown button { border: 1px solid color-mix(in srgb, var(--am-amber) 55%, transparent); border-radius: 99px; padding: 3px 12px; font-size: 12.5px; color: var(--am-amber); background: transparent; cursor: pointer; white-space: nowrap; }
+.am-root .am-sdown button:hover { background: color-mix(in srgb, var(--am-amber) 16%, transparent); }
+/* 「生成功能图」进度/完成/失败面板（0.1.0 主菜 F1 画布翻转切片）：画布顶部浮层，与引导横幅
+   同族视觉（accent 描边卡）；进度条 6px 圆角轨道 + accent 填充，按钮区由 app 动态填充
+   （生成中=取消 / 完成=去收件箱纠正 / 失败=重试+关闭 / 通道不可用=去设置+重试+关闭+am-gen-hint 指路提示行）。 */
+.am-root .am-gen { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; background: color-mix(in srgb, var(--am-accent) 12%, var(--am-panel)); border: 1px solid color-mix(in srgb, var(--am-accent) 45%, transparent); color: var(--am-ink); border-radius: 10px; padding: 12px 18px; font-size: 13px; max-width: calc(100% - 356px); text-align: center; z-index: 4; box-shadow: var(--am-shadow-2); }
+.am-root .am-gen[hidden] { display: none; }
+.am-root .am-gen-t { font-weight: 600; }
+.am-root .am-gen-track { width: 300px; max-width: 100%; height: 6px; border-radius: 3px; background: var(--am-line); overflow: hidden; }
+.am-root .am-gen-fill { height: 100%; border-radius: 3px; background: var(--am-accent); transition: width .2s ease; }
+.am-root .am-gen-note { color: var(--am-sub); font-size: 12.5px; line-height: 1.45; }
+.am-root .am-gen-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.am-root .am-gen-hint { color: var(--am-sub); font-size: 12px; margin: 0; line-height: 1.45; }
+
+/* 设置页（0.1.0 入口双模式）：单卡片设置项——标题 + 说明 + 单选组（选中即存，无保存按钮）。 */
+.am-root .am-set { border: 1px solid var(--am-line); border-radius: 12px; background: var(--am-card); padding: 16px 20px; max-width: 640px; margin-top: 14px; }
+.am-root .am-set-h { font-size: 14.5px; font-weight: 600; color: var(--am-ink); }
+.am-root .am-set-n { font-size: 13px; color: var(--am-sub); line-height: 1.5; margin-top: 6px; }
+.am-root .am-set-opts { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.am-root .am-set-opt { display: flex; align-items: flex-start; gap: 8px; border: 1px solid var(--am-line); border-radius: 10px; padding: 10px 14px; cursor: pointer; min-width: 220px; }
+.am-root .am-set-opt:has(input:checked) { border-color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 8%, transparent); }
+.am-root .am-set-opt input { margin-top: 3px; accent-color: var(--am-accent); }
+.am-root .am-set-opt-t { display: flex; flex-direction: column; gap: 2px; }
+.am-root .am-set-opt-t b { font-size: 13.5px; font-weight: 600; color: var(--am-ink); }
+.am-root .am-set-opt-s { font-size: 12.5px; color: var(--am-sub); }
+
+/* P8 桌面批：设置页四节（内核服务/生成模型/自动更新）与扫描进度浮条。 */
+.am-root .am-set-sec { border-top: 1px solid var(--am-line); margin-top: 18px; padding-top: 14px; }
+.am-root .am-set-status { font-size: 13px; color: var(--am-sub); line-height: 1.5; margin-top: 8px; }
+.am-root .am-set-status.am-set-bad { color: var(--am-amber, #b45309); }
+.am-root .am-set-row { display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+.am-root .am-set-row .am-input { flex: 1 1 260px; }
+.am-root .am-set-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.am-root .am-set-chain { margin: 8px 0 0; padding-left: 20px; font-size: 12.5px; color: var(--am-sub); line-height: 1.6; }
+.am-root .am-set-llm { margin-top: 4px; }
+.am-root .am-set-opt-slim { align-items: center; min-width: 0; margin-top: 12px; }
+/* P9 补强（2026-11-28）：设置页⑤节「内置技能包」块与行内说明。小标题 .am-set-sub 不是节标题
+   （.am-set-h 的计数被冒烟断言钉死为 5，这里不占位）；说明行独占一行排在状态与按钮之后。 */
+.am-root .am-set-sub { font-size: 13px; font-weight: 600; color: var(--am-ink); margin-top: 16px; }
+.am-root .am-set-pack { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--am-line); border-radius: 10px; }
+.am-root .am-set-pack b { font-size: 13.5px; font-weight: 600; color: var(--am-ink); }
+.am-root .am-set-pack p { font-size: 12.5px; color: var(--am-sub); line-height: 1.6; margin-top: 4px; overflow-wrap: anywhere; }
+.am-root .am-set-packs > .am-set-n { margin-top: 8px; }
+.am-root .am-set-note { flex: 1 0 100%; margin-top: 0; }
+.am-root .am-scanprog { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 8px; background: var(--am-card); border: 1px solid var(--am-line); border-radius: 999px; padding: 7px 14px; font-size: 12.5px; color: var(--am-sub); box-shadow: 0 4px 14px rgba(0,0,0,.10); }
+/* hidden 属性对 .am-btn 的显式 display 无效（UA 的 [hidden]{display:none} 被作者规则覆盖）——
+   P8「立即更新」按钮初始隐藏被压出：带 hidden 的按钮一律真隐藏。 */
+.am-root .am-btn[hidden] { display: none; }
+.am-root .am-scanprog[hidden] { display: none; }
+.am-root .am-scanprog-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--am-accent); animation: am-scanprog-pulse 1s ease-in-out infinite; }
+@keyframes am-scanprog-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+/* 回放中回收站行禁用（写入口禁用的 UI 面之一；写端点另有传输层闸）。 */
+.am-root .am-trash-row[aria-disabled="true"] { opacity: .6; cursor: default; }
+.am-root .am-toasts { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 7; pointer-events: none; }
+.am-root .am-toast { background: var(--am-panel); border: 1px solid var(--am-accent); border-radius: 10px; padding: 9px 16px; font-size: 13px; box-shadow: 0 8px 24px light-dark(rgba(10,14,25,.18), rgba(0,0,0,.5)); }
+.am-root .am-toast.err { border-color: var(--am-red); color: var(--am-red); }
+.am-root .am-sb { position: relative; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; padding: 8px 14px; background: var(--am-panel); border-top: 1px solid var(--am-line); font-size: 12.5px; color: var(--am-sub); flex: none; }
+.am-root .am-sb .lg { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* 图例（S3-2 折叠）：宽视口平铺在状态条里；放不下折行时（app 检测后挂 .am-lean）收成单个
+   「图例」弹层按钮 + 上浮面板——孤行不再出现，弹层点外部收起。
+   双副本实现：闭合 <details> 会强制跳过非 summary 子内容的渲染（作者样式改不动，display:contents
+   也绕不开），所以平铺态用独立的 .lgflat 副本（display:contents → 条目直成为 .am-sb 的 flex 项，
+   折行行为与旧版一致、conn.offsetTop 可测）；details 只在折叠态出盒子。 */
+.am-root .am-sb .lgset { display: contents; }
+.am-root .am-sb .am-legend { display: none; }
+.am-root .am-sb .am-legend summary { display: none; }
+.am-root .am-sb.am-lean .lgflat { display: none; }
+.am-root .am-sb.am-lean .am-legend { display: block; flex: none; }
+.am-root .am-sb.am-lean .am-legend summary {
+  display: flex; align-items: center; cursor: pointer; list-style: none;
+  border: 1px solid var(--am-line); border-radius: 99px; padding: 2px 11px; font-size: 12px;
+  color: var(--am-sub); white-space: nowrap;
+}
+.am-root .am-sb.am-lean .am-legend summary::-webkit-details-marker { display: none; }
+.am-root .am-sb.am-lean .am-legend summary:hover { color: var(--am-ink); background: var(--am-chip); }
+.am-root .am-sb.am-lean .am-legend .lgset {
+  display: none;
+  position: absolute; right: 12px; bottom: calc(100% + 8px);
+  flex-direction: column; align-items: flex-start; gap: 8px;
+  background: var(--am-panel); border: 1px solid var(--am-line); border-radius: 10px;
+  padding: 10px 14px; box-shadow: 0 10px 32px light-dark(rgba(10, 14, 25, .16), rgba(0, 0, 0, .55));
+  z-index: 7; white-space: nowrap;
+}
+.am-root .am-sb.am-lean .am-legend[open] .lgset { display: flex; }
+.am-root .am-sb .ln { width: 24px; height: 0; border-top: 2.5px solid var(--am-accent); }
+.am-root .am-sb .ln.spine { border-top: 2px solid var(--am-sub); opacity: .7; }
+.am-root .am-sb .ln.shared { border-top: 2.5px dashed var(--am-amber); }
+.am-root .am-sb .ln.lit { border-top: 2.5px dashed var(--am-glow); }
+.am-root .am-sb .ring { width: 11px; height: 11px; flex: none; border: 2px solid var(--am-glow); border-radius: 4px; }
+.am-root .am-sb .conn { margin-left: auto; }
+/* 「关于鲸瞰工作台」入口（S4 品牌）：状态条胶囊按钮。 */
+.am-root .am-about { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--am-line); border-radius: 99px; padding: 2px 10px; font-size: 12px; color: var(--am-sub); cursor: pointer; white-space: nowrap; }
+.am-root .am-about .am-ic { width: 12px; height: 12px; }
+.am-root .am-about:hover { color: var(--am-ink); background: var(--am-chip); }
+
+/* ---------- 总览页（S4 dashboard，默认首页） ---------- */
+.am-root .am-dash { height: 100%; overflow: auto; padding: 26px clamp(20px, 4vw, 48px) 36px; }
+.am-root .am-dash-head { display: flex; align-items: center; gap: 18px; padding: 4px 4px 22px; }
+.am-root .am-dash-mascot { width: 72px; height: 72px; object-fit: cover; object-position: top; border-radius: 18px; border: 1px solid var(--am-line); box-shadow: var(--am-shadow-1); background: var(--am-card); user-select: none; }
+.am-root .am-dash-headline h1 { font-size: 21px; font-weight: 600; letter-spacing: .01em; }
+.am-root .am-dash-headline p { color: var(--am-sub); font-size: 13.5px; margin-top: 3px; }
+.am-root .am-dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 30px; align-items: start; }
+.am-root .am-dash-h { font-size: 12.5px; font-weight: 500; color: var(--am-sub); letter-spacing: .04em; margin: 0 0 10px; }
+.am-root .am-dash-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+/* 项目卡（S4）：左项目色条 + 名称/模式 + 图规模 stats + 最近 3 条事件；点击进对应画布。 */
+.am-root .am-dcard { text-align: left; display: flex; flex-direction: column; gap: 7px; background: var(--am-card); border: 1px solid var(--am-line); border-radius: 12px; padding: 13px 16px 12px 20px; cursor: pointer; box-shadow: var(--am-shadow-1); position: relative; overflow: hidden; color: var(--am-ink); }
+.am-root .am-dcard::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--am-pc, var(--am-accent)); opacity: .75; }
+.am-root .am-dcard:hover { border-color: var(--am-hover); box-shadow: var(--am-shadow-2); }
+.am-root .am-dcard-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.am-root .am-dcard-name { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.am-root .am-dcard-mode { font-style: normal; font-size: 11px; color: var(--am-faint); border: 1px solid var(--am-line); border-radius: 99px; padding: 1px 8px; margin-left: auto; white-space: nowrap; }
+.am-root .am-dcard-mode.ok { color: var(--am-green); border-color: color-mix(in srgb, var(--am-green) 45%, var(--am-line)); }
+.am-root .am-dcard-stats { font-size: 12.5px; color: var(--am-sub); font-variant-numeric: tabular-nums; }
+/* 按人过滤（M2 第 10 轮 D15）：卡按钮与其归属下拉同占一格；下拉行是按钮的兄弟节点
+   （按钮内不能放可交互控件），窄条样式不抢卡本体。 */
+.am-root .am-dcardwrap { display: flex; flex-direction: column; min-width: 0; }
+.am-root .am-dcard-own { display: flex; align-items: center; gap: 8px; padding: 6px 2px 0 20px; font-size: 12px; color: var(--am-faint); cursor: pointer; }
+.am-root .am-dcard-own .am-dsort { padding: 3px 8px; font-size: 12px; max-width: 150px; }
+.am-root .am-dcard-evs { display: flex; flex-direction: column; gap: 4px; border-top: 1px dashed var(--am-line); padding-top: 8px; margin-top: 2px; }
+.am-root .am-dcard-ev { font-size: 12px; color: var(--am-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-root .am-dcard-ev b { font-weight: 500; color: var(--am-sub); }
+/* 最近动态（跨项目聚合 ≤20 条）。 */
+.am-root .am-dash-side { border-left: 1px solid var(--am-line); padding-left: 26px; min-width: 0; }
+.am-root .am-dash-feed { list-style: none; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; }
+.am-root .am-dash-feeditem { display: flex; gap: 10px; padding: 8px 10px; border-radius: 8px; align-items: flex-start; }
+.am-root .am-dash-feeditem:hover { background: var(--am-chip); }
+.am-root .am-dash-feeditem .am-pdot { margin-top: 5px; }
+.am-root .am-dash-feedbody { min-width: 0; flex: 1; }
+.am-root .am-dash-feedsum { font-size: 13px; overflow-wrap: anywhere; }
+.am-root .am-dash-feedmeta { display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: var(--am-faint); margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.am-root .am-dash-feedmeta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.am-root .am-dash-feedkind { border: 1px solid var(--am-line); border-radius: 5px; padding: 0 6px; font-size: 11px; color: var(--am-sub); flex: none; }
+.am-root .am-dash-feed-empty { font-size: 12.5px; color: var(--am-faint); padding: 8px 10px; }
+/* 波及快捷入口说明位（S4）：琥珀微底说明卡。 */
+.am-root .am-dash-tip { margin-top: 18px; background: color-mix(in srgb, var(--am-glow) 8%, var(--am-card)); border: 1px solid color-mix(in srgb, var(--am-glow) 35%, transparent); border-radius: 12px; padding: 13px 15px; }
+.am-root .am-dash-tip-h { display: flex; align-items: center; gap: 7px; color: var(--am-amber); font-size: 13px; margin: 0 0 6px; }
+.am-root .am-dash-tip-h .am-ic { width: 14px; height: 14px; }
+.am-root .am-dash-tip > p:not(.am-dash-tip-h) { font-size: 12.5px; color: var(--am-sub); margin: 0; }
+.am-root .am-dash-tip .am-btn { margin-top: 10px; }
+/* 巡视面板（M3 R5c D28）：总览「巡视」卡与时间线页侧栏入口共用（renderReportPanel）。
+   卡体独立类名（琥珀微底与说明位同观感，但不占 .am-dash-tip 计数）。 */
+.am-root .am-dash-report { margin-top: 18px; background: color-mix(in srgb, var(--am-glow) 8%, var(--am-card)); border: 1px solid color-mix(in srgb, var(--am-glow) 35%, transparent); border-radius: 12px; padding: 13px 15px; }
+.am-root .am-rpanel { display: flex; flex-direction: column; gap: 8px; }
+.am-root .am-rnote { font-size: 12.5px; color: var(--am-sub); margin: 0; }
+.am-root .am-rbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.am-root .am-dash-report .am-rbar .am-btn { margin-top: 0; }
+.am-root .am-rstamp { font-size: 11.5px; color: var(--am-sub); font-variant-numeric: tabular-nums; }
+.am-root .am-rstamp em { font-style: normal; color: var(--am-faint); }
+.am-root .am-rsec { border-top: 1px dashed var(--am-line); padding-top: 4px; }
+.am-root .am-rsec > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12.5px; list-style: none; user-select: none; padding: 3px 0; }
+.am-root .am-rsec > summary::-webkit-details-marker { display: none; }
+.am-root .am-rsec > summary::before { content: "▸"; color: var(--am-faint); font-size: 10px; }
+.am-root .am-rsec[open] > summary::before { content: "▾"; }
+.am-root .am-rsec > summary .lb { font-weight: 600; }
+.am-root .am-rsec > summary .cnt { margin-left: auto; color: var(--am-sub); font-style: normal; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.am-root .am-rbody { margin: 4px 0 6px 12px; display: flex; flex-direction: column; gap: 6px; }
+.am-root .am-rrow { border-left: 2px solid color-mix(in srgb, var(--am-amber) 55%, transparent); padding-left: 8px; }
+.am-root .am-rrow-t { margin: 0; font-size: 12.5px; }
+.am-root .am-rrow-p { color: var(--am-sub); font-weight: 400; font-size: 11.5px; }
+.am-root .am-rrow-e { margin: 2px 0 0; font-size: 11.5px; color: var(--am-sub); }
+.am-root .am-rrow-s { margin: 2px 0 0; font-size: 11.5px; color: var(--am-faint); }
+.am-root .am-rline { margin: 0; font-size: 12px; color: var(--am-sub); font-variant-numeric: tabular-nums; }
+.am-root .am-rempty { margin: 0; font-size: 12px; color: var(--am-faint); }
+/* 时间线页侧栏巡视入口（同 renderReportPanel；盒式与回收站同款）。 */
+.am-root .am-rbox { border: 1px solid var(--am-line); border-radius: 10px; margin: 0 16px 10px; padding: 0 10px 8px; background: var(--am-panel, transparent); }
+.am-root .am-rbox > summary { display: flex; align-items: center; gap: 8px; padding: 8px 2px; font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
+.am-root .am-rbox > summary::-webkit-details-marker { display: none; }
+.am-root .am-rbox > summary::before { content: "▸"; color: var(--am-faint); font-size: 10px; }
+.am-root .am-rbox[open] > summary::before { content: "▾"; }
+.am-root .am-rbox > summary em { font-style: normal; font-weight: 500; color: var(--am-sub); font-variant-numeric: tabular-nums; }
+/* 总览空状态（未开项目）：立绘点缀。 */
+.am-root .am-dash-empty { display: flex; gap: 20px; align-items: center; max-width: 600px; margin: 10vh auto 0; background: var(--am-card); border: 1px solid var(--am-line); border-radius: 16px; padding: 22px 26px; box-shadow: var(--am-shadow-1); text-align: left; }
+.am-root .am-dash-empty-mascot { width: 112px; height: auto; border-radius: 12px; border: 1px solid var(--am-line); flex: none; user-select: none; }
+.am-root .am-dash-empty-body b { font-size: 15px; font-weight: 500; }
+.am-root .am-dash-empty-body p { color: var(--am-sub); font-size: 13px; margin-top: 6px; }
+.am-root .am-dash-empty-body .am-dash-empty-sub { color: var(--am-faint); font-size: 12px; }
+/* 空态双按钮（P7 首次动线）：主 CTA「打开演示项目」+ 次按钮「打开我的项目文件夹」并排；
+ * 图标与文字齐平（沿用 F8 主按钮档的图标尺寸口径）。 */
+.am-root .am-dash-empty-btns { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.am-root .am-dash-empty-btns .am-btn { display: inline-flex; align-items: center; gap: 6px; }
+.am-root .am-dash-empty-btns .ic .am-ic { width: 15px; height: 15px; }
+/* 「最近打开」工具条按钮（F8 门面批第二项）：无历史时 hidden——类选择器会盖过 UA 的 [hidden]
+ * 展示规则，显式钉住 display:none，保证「无历史不出现假按钮」真实生效。 */
+.am-root .am-tb .am-pbtn[hidden] { display: none; }
+/* 「最近打开」弹出菜单：面板/列表/行样式与工作区菜单同一族（am-wsmenu + am-wsm-*），
+ * 只改定位——挂在工具条下方（对齐「打开项目」按钮），不复用工作区菜单的 rail 底部定位。 */
+.am-root .am-recentmenu { left: 210px; bottom: auto; top: 44px; max-height: min(420px, calc(100% - 96px)); }
+
+/* ---------- 弹窗（S4 自研 dialog，禁原生 alert/confirm/prompt） ---------- */
+.am-root .am-dmask { position: absolute; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: max(12vh, 96px) 24px 24px; background: light-dark(rgba(17, 24, 39, .34), rgba(2, 6, 16, .52)); animation: am-fadein .16s ease; }
+.am-root .am-dialog { width: min(470px, 100%); background: var(--am-panel); border: 1px solid var(--am-line); border-radius: 14px; box-shadow: 0 24px 60px light-dark(rgba(10, 14, 25, .28), rgba(0, 0, 0, .6)); animation: am-pop .18s cubic-bezier(.22, 1, .36, 1); overflow: hidden; }
+@keyframes am-fadein { from { opacity: 0; } }
+@keyframes am-pop { from { transform: translateY(10px) scale(.97); opacity: 0; } }
+.am-root .am-dlg-h { display: flex; align-items: center; gap: 9px; padding: 14px 16px 0; }
+.am-root .am-dlg-t { font-size: 15px; font-weight: 500; }
+.am-root .am-dlg-wic { width: 17px; height: 17px; color: var(--am-red); }
+.am-root .am-dlg-x { margin-left: auto; color: var(--am-sub); cursor: pointer; padding: 4px; border-radius: 7px; }
+.am-root .am-dlg-x:hover { background: var(--am-chip); color: var(--am-ink); }
+.am-root .am-dlg-x .am-ic { width: 15px; height: 15px; }
+.am-root .am-dlg-b { padding: 12px 16px 4px; font-size: 13.5px; max-height: min(52vh, 420px); overflow: auto; }
+.am-root .am-dlg-p { margin: 0 0 8px; color: var(--am-sub); overflow-wrap: anywhere; }
+.am-root .am-dlg-b .am-input { margin-top: 2px; }
+.am-root .am-dlg-b code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--am-chip); border-radius: 5px; padding: 2px 6px; overflow-wrap: anywhere; display: inline-block; max-width: 100%; }
+.am-root .am-dlg-f { display: flex; justify-content: flex-end; gap: 10px; padding: 10px 16px 16px; }
+.am-root .am-dlg-f .am-btn.danger { background: var(--am-red); border-color: var(--am-red); color: #fff; }
+/* 「关于」弹窗的品牌段（S4）。 */
+.am-root .am-about-hero { display: flex; align-items: center; gap: 14px; margin: 2px 0 10px; }
+.am-root .am-about-mascot { width: 62px; height: 62px; object-fit: cover; object-position: top; border-radius: 14px; border: 1px solid var(--am-line); user-select: none; }
+.am-root .am-about-names b { font-size: 15px; font-weight: 600; display: block; }
+.am-root .am-about-sub { color: var(--am-sub); font-size: 12.5px; margin-top: 3px; }
+.am-root .am-about-fine { font-size: 11.5px; color: var(--am-faint); }
+/* 动效收敛（S3）：系统开启「减少动态效果」时停掉涟漪、流动虚线与弹窗动画，波及态仍以静态辉光表达。 */
+@media (prefers-reduced-motion: reduce) {
+  .am-root .am-node.am-wave, .am-root .am-edge.am-lit, .am-root .am-dmask, .am-root .am-dialog { animation: none; }
+  .am-root .am-mg-node.am-live-lit, .am-root .am-mg-node.diff-add, .am-root .am-mg-node.diff-del,
+  .am-root .am-mg-node.diff-touch, .am-root .am-mg-edge.diff-add { animation: none; }
+}
+/* 总览页窄口：动态列并到项目卡下方（S4）。 */
+@media (max-width: 1180px) {
+  .am-root .am-dash-grid { grid-template-columns: 1fr; }
+  .am-root .am-dash-side { border-left: 0; padding-left: 0; }
+}
+@media (max-width: 760px) { .am-root .am-rail { width: 60px; } .am-root .am-drawer { width: min(320px, 88%); } .am-root .am-dash-empty { flex-direction: column; text-align: center; } }
+/* 窄视口抽屉减宽（样式走查 #7）：1280 以下抽屉 320→280px，波及 fit 的预留（waveDrawerReserve
+   渲染层同口径分档）随之收窄，亮灯子图不再被抽屉盖住右缘。 */
+@media (max-width: 1280px) { .am-root .am-drawer { width: 280px; } }
+
+/* ---------- 任务库页（M2 第 2 轮，对照原型 v0.6 看板）---------- */
+/* am-pad：任务/文档两页是滚动内容页（画布与总览页是铺满布局），给统一内边距与滚动。 */
+.am-root .am-view.am-pad { overflow-y: auto; padding: 18px 22px 26px; box-sizing: border-box; }
+.am-root .am-ph { font-size: 21px; font-weight: 600; letter-spacing: .01em; }
+.am-root .am-pd { font-size: 12.5px; color: var(--am-sub); margin: 6px 0 14px; line-height: 1.5; }
+.am-root .am-kan { display: grid; grid-template-columns: repeat(4, minmax(210px, 1fr)); gap: 12px; align-items: start; }
+.am-root .am-kcol { background: color-mix(in srgb, var(--am-chip) 55%, transparent); border: 1px solid var(--am-line); border-radius: 12px; padding: 10px; min-width: 0; }
+.am-root .am-kh { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: var(--am-ink); padding: 2px 2px 9px; }
+.am-root .am-kh b { color: var(--am-sub); font-weight: 500; font-variant-numeric: tabular-nums; }
+.am-root .kdot { width: 8px; height: 8px; border-radius: 99px; flex: none; background: var(--am-faint); }
+.am-root .kdot-triage { background: var(--am-purple, #a78bfa); }
+.am-root .kdot-ready { background: var(--am-accent); }
+.am-root .kdot-active { background: var(--am-ty-md, #34d399); }
+.am-root .kdot-archived { background: var(--am-faint); }
+.am-root .am-kempty { font-size: 12px; color: var(--am-faint); border: 1px dashed var(--am-line); border-radius: 9px; padding: 12px; text-align: center; }
+.am-root .am-krow { display: block; width: 100%; box-sizing: border-box; text-align: left; background: var(--am-card); border: 1px solid var(--am-line); border-radius: 10px; padding: 9px 11px; margin-top: 8px; cursor: pointer; font: inherit; color: inherit; }
+.am-root .am-krow:hover { border-color: var(--am-hover); box-shadow: var(--am-shadow-1); }
+.am-root .am-krow .t { font-size: 13.5px; font-weight: 500; line-height: 1.35; display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.am-root .am-krow .m { display: flex; gap: 6px; align-items: center; margin-top: 7px; flex-wrap: wrap; font-size: 12px; color: var(--am-sub); }
+.am-root .am-krow .touch { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+.am-root .am-krow .touch span { font-size: 11px; line-height: 1; border-radius: 5px; padding: 3px 6px; background: color-mix(in srgb, var(--am-accent) 10%, transparent); color: var(--am-accent); white-space: nowrap; }
+/* 派单流转直达按钮（M3 R3a）：卡片下方的小动作（领取 / 提交证据），不开详情也能走主链路。 */
+.am-root .am-kact { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 10px; font: inherit; font-size: 12px; border-radius: 8px; border: 1px solid var(--am-line); background: color-mix(in srgb, var(--am-accent) 8%, var(--am-card)); color: var(--am-accent); cursor: pointer; }
+.am-root .am-kact:hover { border-color: var(--am-hover); box-shadow: var(--am-shadow-1); }
+/* 风险角标（M3 R3b D25）：任务卡 meta 行的暖色小签「动 N 文件 · N 坑 · N 文档过期」，
+ * 悬停白话按新词定稿表 #10 说清口径（含无体检基线不计数注记）。 */
+.am-root .am-krow .am-krisk { font-size: 11px; line-height: 1; border-radius: 5px; padding: 3px 6px; background: color-mix(in srgb, var(--am-amber) 14%, transparent); color: var(--am-amber); white-space: nowrap; cursor: help; }
+/* 证据清单录入（详情派单流转段）：等宽便于逐行对照 cmd/exit/note 三字段。 */
+.am-root textarea.am-evidence { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 8px 10px; font: 12px/1.6 ui-monospace, Consolas, monospace; border-radius: 8px; border: 1px solid var(--am-line); background: var(--am-card); color: inherit; resize: vertical; }
+.am-root .am-pill-done { background: color-mix(in srgb, var(--am-ty-md, #34d399) 15%, transparent); color: var(--am-ty-md, #34d399); }
+.am-root .am-pill-active { background: color-mix(in srgb, var(--am-accent) 12%, transparent); color: var(--am-accent); }
+/* 详情抽屉里的五态/执行阶段步进条：当前态实心，其余可点切换。 */
+.am-root .am-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.am-root .am-step { border: 1px solid var(--am-line); border-radius: 99px; padding: 5px 12px; font-size: 12.5px; color: var(--am-sub); cursor: pointer; background: var(--am-card); }
+.am-root .am-step:hover { border-color: var(--am-hover); color: var(--am-ink); }
+.am-root .am-step.on { background: var(--am-accent); border-color: var(--am-accent); color: light-dark(#fff, #0b1220); }
+.am-root .am-step:disabled { cursor: not-allowed; opacity: .55; }
+
+/* ---------- 文档库页（M2 第 2 轮，对照原型 v0.6 左分类 + 顶栏筛选）---------- */
+.am-root .am-docwrap { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; align-items: start; }
+.am-root .am-dcat { background: color-mix(in srgb, var(--am-chip) 55%, transparent); border: 1px solid var(--am-line); border-radius: 12px; padding: 10px 9px; display: flex; flex-direction: column; gap: 2px; }
+.am-root .am-dcat .grp { font-size: 11px; font-weight: 500; color: var(--am-faint); letter-spacing: .05em; margin: 11px 4px 4px; }
+.am-root .am-dcatbtn { display: flex; align-items: center; gap: 7px; border: 1px solid transparent; border-radius: 8px; padding: 5px 8px; font-size: 12.5px; color: var(--am-sub); cursor: pointer; background: transparent; text-align: left; }
+.am-root .am-dcatbtn:hover { background: var(--am-chip); color: var(--am-ink); }
+.am-root .am-dcatbtn.on { background: color-mix(in srgb, var(--am-accent) 12%, transparent); border-color: color-mix(in srgb, var(--am-accent) 40%, transparent); color: var(--am-accent); }
+.am-root .am-dcatbtn .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-root .am-dcatbtn em { font-style: normal; font-size: 11px; color: var(--am-faint); font-variant-numeric: tabular-nums; }
+.am-root .am-dbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+.am-root .am-dq { flex: 1 1 210px; min-width: 160px; border: 1px solid var(--am-line); border-radius: 8px; padding: 7px 11px; font-size: 13px; color: var(--am-ink); background: var(--am-card); font-family: inherit; }
+.am-root .am-dq:focus { outline: 2px solid var(--am-accent); outline-offset: 1px; border-color: var(--am-accent); }
+.am-root .am-tchip { border: 1px solid var(--am-line); border-radius: 99px; padding: 4px 11px; font-size: 12px; color: var(--am-sub); cursor: pointer; background: var(--am-card); white-space: nowrap; }
+.am-root .am-tchip.on { background: color-mix(in srgb, var(--am-accent) 12%, transparent); border-color: color-mix(in srgb, var(--am-accent) 40%, transparent); color: var(--am-accent); }
+.am-root .am-dsort { border: 1px solid var(--am-line); border-radius: 8px; padding: 6px 8px; font-size: 12.5px; color: var(--am-sub); background: var(--am-card); font-family: inherit; }
+.am-root .am-dcount { font-size: 12px; color: var(--am-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.am-root .am-chipf { border: 1px solid color-mix(in srgb, var(--am-accent) 35%, var(--am-line)); border-radius: 99px; padding: 4px 10px; font-size: 12px; color: var(--am-accent); cursor: pointer; background: transparent; white-space: nowrap; }
+.am-root .am-chipf:hover { background: color-mix(in srgb, var(--am-accent) 10%, transparent); }
+.am-root .am-dlist { display: flex; flex-direction: column; }
+.am-root .am-docrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 9px; align-items: center; margin-top: 0; }
+.am-root .am-docrow + .am-docrow { margin-top: 6px; }
+.am-root .am-docrow .am-docpath { font-size: 11.5px; color: var(--am-faint); font-family: ui-monospace, Consolas, monospace; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-root .am-docrow .am-docmount { font-size: 12px; color: var(--am-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+/* 来源标识（M3 R2 D22-3）：协议内需求 pill vs 仅索引文档淡字（只对需求类行出现的第五列）。 */
+.am-root .am-docrow .am-docsrc { font-size: 11px; color: var(--am-faint); white-space: nowrap; }
+/* spec 阅读页验收条目与结论矩阵（M3 R2 骨架 → R4 结论层）：条目行 = id / 断言 / 依据 /
+   体检标注 + 结论五态胶囊（定稿表 #6：通过/失败/还没跑/人工验收/已豁免）+ 行点开的运行摘要。 */
+.am-root .am-acc { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.am-root .am-acc-row { border: 1px solid var(--am-line); border-radius: 8px; padding: 8px 11px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; align-items: baseline; font-size: 12.5px; background: var(--am-card); }
+.am-root .am-acc-row .am-acc-id { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--am-accent); white-space: nowrap; }
+.am-root .am-acc-row .am-acc-text { color: var(--am-ink); overflow-wrap: anywhere; }
+.am-root .am-acc-row .am-acc-src, .am-root .am-acc-row .am-acc-check { grid-column: 2; font-size: 11.5px; color: var(--am-faint); overflow-wrap: anywhere; }
+.am-root .am-acc-row .am-acc-check.manual { color: var(--am-amber); }
+/* 五态胶囊与图例（R4）：绿/红/灰/琥珀/紫五档——紫=已豁免（D33 独立档位，非绿非红）。 */
+.am-root .am-acc-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.am-root .am-acc-state { font-size: 11.5px; line-height: 1; font-weight: 600; border-radius: 5px; padding: 4px 7px; white-space: nowrap; }
+.am-root .am-acc-state.ok { background: color-mix(in srgb, var(--am-ty-md, #34d399) 15%, transparent); color: var(--am-ty-md, #34d399); }
+.am-root .am-acc-state.err { background: color-mix(in srgb, var(--am-err, #ef4444) 14%, transparent); color: var(--am-err, #ef4444); }
+.am-root .am-acc-state.idle { background: var(--am-chip); color: var(--am-faint); }
+.am-root .am-acc-state.manual { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); }
+.am-root .am-acc-state.waived { background: color-mix(in srgb, var(--am-purple) 16%, transparent); color: var(--am-purple); }
+/* 行内动作与展开摘要（整行占满栅格列；矩阵行可点开，抽屉行常显最近一次）。 */
+.am-root .am-acc-foot { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 4px; }
+.am-root .am-acc-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.am-root .am-acc-detail, .am-root .am-acc-row .am-note { grid-column: 1 / -1; }
+.am-root .am-acc-detail { display: none; }
+.am-root .am-acc-row.open .am-acc-detail { display: block; }
+.am-root .am-acc-row.clickable { cursor: pointer; }
+.am-root .am-acc-row.clickable:hover { border-color: var(--am-hover); }
+/* 已豁免徽标第四态（D33 可见面：功能卡与抽屉体检段同款；非绿非红独立档）。 */
+.am-root .am-bdg.am-healthbdg.waived { background: color-mix(in srgb, var(--am-purple) 16%, transparent); color: var(--am-purple); }
+.am-root .am-dstat { font-size: 11.5px; line-height: 1; border-radius: 5px; padding: 4px 7px; white-space: nowrap; background: var(--am-chip); color: var(--am-faint); }
+.am-root .am-dstat.live { background: color-mix(in srgb, var(--am-ty-md, #34d399) 14%, transparent); color: var(--am-ty-md, #34d399); }
+.am-root .am-dstat.draft { background: color-mix(in srgb, var(--am-amber) 14%, transparent); color: var(--am-amber); }
+.am-root .am-empty-inline { border: 1px dashed var(--am-line); border-radius: 12px; padding: 26px 20px; text-align: center; color: var(--am-sub); font-size: 13px; }
+.am-root .am-empty-inline p { margin: 0 0 8px; }
+.am-root .am-empty-inline .am-sub { font-size: 12px; color: var(--am-faint); }
+/* 阅读页（原型 reader 口径：限宽正文列 + 元信息行）。 */
+.am-root .am-reader { max-width: 760px; margin: 0 auto; }
+.am-root .am-dback { margin-bottom: 14px; }
+.am-root .am-reader .rh { font-size: 21px; font-weight: 600; line-height: 1.35; margin-bottom: 6px; overflow-wrap: anywhere; }
+.am-root .am-reader .rm { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--am-line); font-size: 12.5px; color: var(--am-sub); }
+.am-root .am-dbody { white-space: pre-wrap; font-size: 13.5px; line-height: 1.75; color: var(--am-ink); background: var(--am-card); border: 1px solid var(--am-line); border-radius: 10px; padding: 14px 16px; overflow-wrap: anywhere; font-family: inherit; margin: 0; }
+/* 文档库窄口：分类栏并到列表上方；看板四列窄口折两列。 */
+@media (max-width: 1180px) { .am-root .am-docwrap { grid-template-columns: 1fr; } .am-root .am-dcat { flex-direction: row; flex-wrap: wrap; } .am-root .am-dcat .grp { width: 100%; margin-top: 4px; } }
+@media (max-width: 900px) { .am-root .am-kan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- 坑库页（M2 第 3 轮，对照原型 v0.6 避坑库页 :1848）---------- */
+/* 复用文档库的 am-docwrap/am-dcat/am-dbar 骨架；坑行加三态色标与未修置顶强调。 */
+.am-root .am-pitrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1.2fr) auto auto; gap: 9px; align-items: center; margin-top: 0; }
+.am-root .am-pitrow + .am-pitrow { margin-top: 6px; }
+.am-root .am-pitrow .am-pitsrc { font-size: 12px; color: var(--am-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+.am-root .am-pitrow .am-pitverify { font-size: 12px; color: var(--am-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* 未修置顶强调：红色左条 + 行底淡淡的红（对照表三态色；已绕过琥珀、已修绿）。 */
+.am-root .am-pitrow.unfixed { border-left: 3px solid color-mix(in srgb, var(--am-red) 70%, transparent); }
+.am-root .am-pstat { font-size: 11.5px; line-height: 1; border-radius: 5px; padding: 4px 7px; white-space: nowrap; background: var(--am-chip); color: var(--am-faint); }
+.am-root .am-pstat.err { background: color-mix(in srgb, var(--am-red) 14%, transparent); color: var(--am-red); }
+.am-root .am-pstat.warn { background: color-mix(in srgb, var(--am-amber) 14%, transparent); color: var(--am-amber); }
+.am-root .am-pstat.ok { background: color-mix(in srgb, var(--am-ty-md, #34d399) 14%, transparent); color: var(--am-ty-md, #34d399); }
+/* 左分类「未修」键红色强调（原型 open bugs 口径）。 */
+.am-root .am-dcatbtn.hot.on { background: color-mix(in srgb, var(--am-red) 12%, transparent); border-color: color-mix(in srgb, var(--am-red) 40%, transparent); color: var(--am-red); }
+/* 详情抽屉：验证命令 / 正文。 */
+.am-root .am-pitcmd { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--am-chip); border: 1px solid var(--am-line); border-radius: 8px; padding: 7px 10px; overflow-wrap: anywhere; }
+.am-root .am-pitbody { white-space: pre-wrap; font-size: 12.5px; line-height: 1.7; color: var(--am-sub); background: var(--am-card); border: 1px solid var(--am-line); border-radius: 10px; padding: 12px 14px; overflow-wrap: anywhere; font-family: inherit; margin: 6px 0 0; }
+/* 抽屉「归属的坑」段：未修红色置顶行（sortPits 保序），行点跳坑库详情。 */
+.am-root .am-pitref.unfixed { border-left: 3px solid color-mix(in srgb, var(--am-red) 70%, transparent); padding-left: 8px; }
+/* ---------- D29 解法模板（M3 R6a）：解法检索聚类分组 + 同类解法提示 ---------- */
+/* 坑库解法模式：按归属聚类的分组节（组头 = 归属名 + 计数）。 */
+.am-root .am-solgroup { margin-top: 14px; }
+.am-root .am-solgroup:first-child { margin-top: 0; }
+.am-root .am-solgh { font-size: 11.5px; font-weight: 500; color: var(--am-faint); letter-spacing: .05em; margin: 0 0 2px 2px; }
+/* 解法行：题名 + 状态标 + 解法摘要（主位）+ 验证次数。 */
+.am-root .am-pitrow.am-solrow { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr) auto; }
+.am-root .am-solrow .am-pithow { font-size: 12.5px; color: var(--am-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 同类解法提示区（新坑创建面板 + 坑触达横幅下方，§13.2 定稿表 #9「类似坑的既有解法」）。 */
+.am-root .am-similar { border: 1px solid color-mix(in srgb, var(--am-accent) 25%, var(--am-line)); background: color-mix(in srgb, var(--am-accent) 5%, transparent); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+.am-root .am-similar .am-simhead { font-size: 12px; font-weight: 500; color: var(--am-accent); margin: 0 0 6px; }
+.am-root .am-similar .am-simsub { font-size: 12px; color: var(--am-sub); margin: 0; line-height: 1.6; }
+.am-root .am-simrow { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: var(--am-card); border: 1px solid var(--am-line); border-radius: 8px; padding: 7px 10px; margin-top: 6px; cursor: pointer; font: inherit; color: inherit; }
+.am-root .am-simrow:hover { border-color: var(--am-hover); }
+.am-root .am-simrow .am-simname { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex-shrink: 1; }
+.am-root .am-simrow .am-simhow { font-size: 12px; color: var(--am-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+/* 画布功能卡的坑角标（详细模式可见）：默认中性，未修>0 红色。 */
+.am-node .am-pitbdg { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); font-variant-numeric: tabular-nums; }
+.am-node .am-pitbdg.hot { background: color-mix(in srgb, var(--am-red) 18%, transparent); color: var(--am-red); }
+/* 坑图层开启（M2 第 3 轮，PLAN M2-R5）：带未修坑的卡红色描边 + 左侧红条（概要模式也可见；
+   选中态另有 box-shadow 聚焦，不冲突——inset 红条与外阴影并存）。 */
+.am-root .am-node.am-pithot { border-color: color-mix(in srgb, var(--am-red) 65%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--am-red) 75%, transparent); }
+
+/* ---------- 记忆页（M2 第 3 轮，PLAN M2-R6）：复用 am-docwrap/am-dcat/am-dbar 骨架 ---------- */
+/* 暂停学习/暂停注入开关（页头右侧两枚白话 chip；开启态高亮 accent）。 */
+.am-root .am-msw { display: inline-flex; gap: 8px; margin: 0 0 10px 4px; }
+.am-root .am-msw .am-mswbtn { font-size: 12px; line-height: 1; border-radius: 6px; padding: 5px 9px; border: 1px solid var(--am-line); background: var(--am-card); color: var(--am-sub); cursor: pointer; }
+.am-root .am-msw .am-mswbtn:hover { border-color: var(--am-hover); color: var(--am-ink); }
+.am-root .am-msw .am-mswbtn.on { background: color-mix(in srgb, var(--am-amber) 16%, transparent); border-color: color-mix(in srgb, var(--am-amber) 45%, transparent); color: var(--am-amber); }
+/* 记忆列表：分组头（个人记忆 / 项目名）+ 行（生命周期徽章 / 类别 / 子类 / 注入 / 验证次数）。 */
+.am-root .am-mgrp { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--am-sub); margin: 14px 2px 6px; }
+.am-root .am-mgrp:first-child { margin-top: 2px; }
+.am-root .am-memrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, .8fr) auto auto; gap: 9px; align-items: center; margin-top: 0; }
+.am-root .am-memrow + .am-memrow { margin-top: 6px; }
+.am-root .am-memrow .am-docmount { font-size: 12px; color: var(--am-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-root .am-memrow .am-pitsrc { font-size: 12px; color: var(--am-faint); white-space: nowrap; }
+.am-root .am-memrow .am-pitverify { font-size: 12px; color: var(--am-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* 生命周期徽章：试用琥珀 / 已确认·已强制绿 / 已替代·已作废灰（lifeTone 三档）。 */
+.am-root .am-mlife { font-size: 11.5px; line-height: 1; border-radius: 5px; padding: 4px 7px; white-space: nowrap; background: var(--am-chip); color: var(--am-faint); }
+.am-root .am-mlife-warn { background: color-mix(in srgb, var(--am-amber) 14%, transparent); color: var(--am-amber); }
+.am-root .am-mlife-ok { background: color-mix(in srgb, var(--am-ty-md, #34d399) 14%, transparent); color: var(--am-ty-md, #34d399); }
+.am-root .am-mlife-dim { opacity: .78; }
+/* 遗忘态（软删）行：灰化 + 虚线描边，示意「还在盘上但不再提供」。 */
+.am-root .am-memrow.forgotten { opacity: .62; border-style: dashed; }
+.am-root .am-memrow.forgotten .t { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--am-faint) 60%, transparent); }
+
+/* ---------- 时间线页（M2 第 3 轮，PLAN M2-R7）：泳道 + 里程碑 + 今天高亮 ---------- */
+.am-root .am-tlbar { align-items: center; flex-wrap: wrap; gap: 10px; }
+.am-root .am-tlbar .am-tl-mode { display: inline-flex; }
+.am-root .am-tlbar .am-tl-mode button { font-size: 12px; padding: 5px 12px; }
+.am-root .am-tlbar .am-tl-range { width: auto; font-size: 12.5px; padding: 5px 8px; }
+.am-root .am-tlwrap { max-height: calc(100vh - 260px); overflow: auto; border: 1px solid var(--am-line); border-radius: 12px; background: color-mix(in srgb, var(--am-chip) 40%, transparent); }
+.am-root .am-tl { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; padding: 14px; align-items: start; }
+.am-root .am-tl-lane { background: var(--am-card); border: 1px solid var(--am-line); border-radius: 10px; padding: 10px 11px; min-width: 0; }
+.am-root .am-tl-lh { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--am-ink); border-bottom: 1px solid var(--am-line); padding-bottom: 8px; margin-bottom: 6px; }
+.am-root .am-tl-lh .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-root .am-tl-lh em { font-style: normal; font-size: 11px; color: var(--am-faint); font-variant-numeric: tabular-nums; }
+/* 「今天」分隔线（泳道内首个今天条目前）：accent 强调。 */
+.am-root .am-tl-now { font-size: 11.5px; font-weight: 600; color: var(--am-accent); margin: 7px 0 3px; }
+/* 条目行：时间 + ◆ 里程碑 + 类型 pill + 摘要；里程碑加粗、今天行淡 accent 底。 */
+.am-root .am-tl-row { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 8px; padding: 6px 7px; cursor: pointer; }
+.am-root .am-tl-row:hover { background: var(--am-chip); }
+.am-root .am-tl-row .am-tl-clock { font-size: 11.5px; color: var(--am-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.am-root .am-tl-row .am-tl-ms { color: var(--am-accent); font-size: 11px; }
+.am-root .am-tl-row .am-tl-ms::before { content: "\25C6"; } /* ◆ 里程碑标记（CSS content，不进 inner_text） */
+.am-root .am-tl-row .am-tl-sum { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.45; color: var(--am-sub); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.am-root .am-tl-row.milestone .am-tl-sum { color: var(--am-ink); font-weight: 500; }
+.am-root .am-tl-row.today { background: color-mix(in srgb, var(--am-accent) 8%, transparent); }
+.am-root .am-tl-row.today .am-tl-clock { color: var(--am-accent); }
+.am-root .am-tl-row .am-tl-todaytag { font-size: 10.5px; line-height: 1; border-radius: 5px; padding: 3px 6px; background: color-mix(in srgb, var(--am-accent) 14%, transparent); color: var(--am-accent); white-space: nowrap; }
+/* 泳道道头可点（只看该道 / 再点取消）：hover 手型 + 选中态 accent。 */
+.am-root .am-tl-lh { cursor: pointer; border-radius: 6px; padding: 4px 6px; }
+.am-root .am-tl-lh.on { background: color-mix(in srgb, var(--am-accent) 10%, transparent); color: var(--am-accent); }
+
+/* ---- 收件箱（M2 第 4 轮，PLAN M2-R8）：rail/工具条「待分诊 N」徽标 + 候选卡 + 已忽略折叠区 ---- */
+/* rail / 工具条计数徽标（原型 am-nav .cnt 同款语义）：N=0 隐藏（app 控制 hidden）。 */
+.am-root .am-navcnt { font-size: 10.5px; line-height: 1; border-radius: 99px; padding: 3px 7px; background: color-mix(in srgb, var(--am-accent) 16%, transparent); color: var(--am-accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.am-root .am-rail .am-navcnt { margin-top: -2px; }
+/* 分区头（候选 N / 待分诊 N，原型 am-ish 同语义）。 */
+.am-root .am-ish { font-size: 12.5px; font-weight: 600; color: var(--am-faint); letter-spacing: .04em; margin: 18px 0 6px; }
+/* 候选卡：类型 pill + 标题 + 建议 + 证据行 + 三动作。 */
+.am-root .am-cand { background: var(--am-card); border: 1px solid var(--am-line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+.am-root .am-cand .am-cand-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.am-root .am-cand .am-cand-h .t { font-size: 13.5px; font-weight: 500; line-height: 1.4; flex: 1; min-width: 180px; overflow-wrap: anywhere; }
+.am-root .am-cand .am-cand-s { font-size: 12.5px; color: var(--am-sub); margin-top: 6px; line-height: 1.5; }
+.am-root .am-cand .am-cand-ev { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; color: var(--am-faint); font-family: ui-monospace, Consolas, monospace; display: flex; flex-direction: column; gap: 3px; }
+.am-root .am-cand .am-cand-ev li { padding-left: 12px; position: relative; overflow-wrap: anywhere; }
+.am-root .am-cand .am-cand-ev li::before { content: "·"; position: absolute; left: 2px; color: var(--am-faint); }
+.am-root .am-cand .am-acts { margin-top: 10px; }
+.am-root .am-cand.tri { cursor: default; }
+/* 会话采收卡逐条目行（M3 R6b）：条目文本 + 「采纳这条」按钮 /「已归档」pill 同行。 */
+.am-root .am-hvitems { display: flex; flex-direction: column; gap: 5px; margin: 8px 0 0; }
+.am-root .am-hvrow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--am-sub); }
+.am-root .am-hvrow .am-hvtext { flex: 1; min-width: 200px; line-height: 1.5; overflow-wrap: anywhere; }
+.am-root .am-hvrow .am-hvdone { font-size: 11.5px; }
+/* 画布批注（0.2.0 P5）：批注模式光标态（crosshair 区分日常手势）+ 输入弹窗/意图卡的意图行与
+ * 对象名筹码（弹窗里是静态标签、意图卡上是可点按钮——点开跳对象详情）。 */
+.am-root .am-body.am-annotate, .am-root .am-body.am-annotate .am-node { cursor: crosshair; }
+.am-root .am-note-sel { font-size: 12.5px; color: var(--am-sub); margin: 0 0 8px; overflow-wrap: anywhere; }
+.am-root .am-note-count { font-size: 12px; color: var(--am-faint); margin: 8px 0 4px; }
+.am-root .am-note-list, .am-root .am-note-items { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+.am-root .am-note-row, .am-root .am-note-item {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 12.5px; color: var(--am-sub); border: 1px solid var(--am-line); border-radius: 8px; padding: 5px 8px;
+}
+.am-root .am-note-row .am-note-text, .am-root .am-note-item .am-note-text {
+  flex: 1; min-width: 180px; line-height: 1.5; overflow-wrap: anywhere; color: var(--am-ink);
+}
+.am-root .am-note-refs { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.am-root .am-note-ref {
+  border: 1px solid var(--am-line); border-radius: 99px; padding: 1px 8px; font-size: 11.5px;
+  color: var(--am-sub); background: var(--am-chip); white-space: nowrap; max-width: 220px;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.am-root button.am-note-ref { cursor: pointer; }
+.am-root button.am-note-ref:hover { border-color: var(--am-accent); color: var(--am-accent); }
+/* 模型复核参考卡（0.2.0 P8 第二意见）：固定标注「模型复核参考·不是验收依据」+ 同意/顾虑/
+ * 建议三段逐字呈现（段名筹码 + 段文；没提的段如实「（这一段没提）」）。 */
+.am-root .am-rev-notice {
+  margin-top: 8px; display: inline-block; border: 1px solid var(--am-accent); border-radius: 99px;
+  padding: 2px 10px; font-size: 11.5px; font-weight: 600; color: var(--am-accent);
+  background: color-mix(in srgb, var(--am-accent) 10%, transparent);
+}
+.am-root .am-rev-items { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.am-root .am-rev-sec {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  border: 1px solid var(--am-line); border-radius: 8px; padding: 6px 9px; font-size: 12.5px;
+}
+.am-root .am-rev-sec .am-rev-label {
+  font-size: 11.5px; font-weight: 600; color: var(--am-sub);
+  border: 1px solid var(--am-line); border-radius: 99px; padding: 1px 8px; white-space: nowrap;
+}
+.am-root .am-rev-sec .am-rev-text { flex: 1; min-width: 200px; line-height: 1.55; color: var(--am-ink); overflow-wrap: anywhere; }
+/* 候选类型色档（tone-ok/warn/err/info）：绿=建一个东西、琥珀=需要重新指路/跟进、红=未修坑。 */
+.am-root .am-pill.tone-ok { background: color-mix(in srgb, var(--am-ty-md, #34d399) 15%, transparent); color: var(--am-ty-md, #34d399); }
+.am-root .am-pill.tone-warn { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); }
+.am-root .am-pill.tone-err { background: color-mix(in srgb, var(--am-err, #ef4444) 14%, transparent); color: var(--am-err, #ef4444); }
+.am-root .am-pill.tone-info { background: color-mix(in srgb, var(--am-accent) 12%, transparent); color: var(--am-accent); }
+/* 已忽略折叠区（<details>）：默认收起，行 = 时刻 · 类型 · 标题快照。 */
+.am-root .am-inbox-dism { margin-top: 14px; border: 1px dashed var(--am-line); border-radius: 10px; padding: 8px 12px; font-size: 12px; color: var(--am-faint); }
+.am-root .am-inbox-dism summary { cursor: pointer; color: var(--am-sub); }
+.am-root .am-inbox-dism-row { padding: 5px 2px 0; overflow-wrap: anywhere; }
+
+/* ---- 功能体检（M2 第 5 轮，PLAN §11.9）：健康徽标三态 + 时间线绿红 pill 与转折标记 ---- */
+/* 功能卡健康徽标（卡内，坑角标同位系）：绿=最近体检通过、琥珀=待复检/还没体检过、红=最近体检失败。 */
+.am-root .am-bdg.am-healthbdg.ok { background: color-mix(in srgb, var(--am-ty-md, #34d399) 15%, transparent); color: var(--am-ty-md, #34d399); }
+.am-root .am-bdg.am-healthbdg.warn { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); }
+.am-root .am-bdg.am-healthbdg.err { background: color-mix(in srgb, var(--am-err, #ef4444) 14%, transparent); color: var(--am-err, #ef4444); }
+/* 功能抽屉「体检」段的健康行徽标与卡上同款（复用 am-healthbdg 三档）。 */
+.am-root .am-row .am-healthbdg { flex: none; }
+/* 冲突预警黄条（M3 R5b，D27）：≥2 份归属文档过检后改动——独立于健康徽标的叠加信号，
+ * 琥珀实底与徽标 warn 档同色系但更醒目（黄条=「结论可能已过期」的预警档）。 */
+.am-root .am-bdg.am-confbdg.warn { background: color-mix(in srgb, var(--am-amber) 22%, transparent); color: var(--am-amber); border: 1px solid color-mix(in srgb, var(--am-amber) 45%, transparent); }
+/* 功能抽屉「体检」段的冲突说明行（D27 可见面，与黄条同推导）。 */
+.am-root .am-note.am-conflict-note { border-left: 2px solid var(--am-amber); padding-left: 8px; }
+/* 画布活动热度（0.2.0 P4）：功能卡「最近被动过」标记——青色小胶囊 + 描边热度圈。
+ * 与坑角标（琥珀「坑 N」胶囊）、缺口角标（右上灰/红圆点）、健康徽标（绿/琥珀/红三态胶囊）视觉区分；
+ * 语义色复用既有 --am-cyan，不发明新色系。悬浮/聚焦（键盘可及）给最近动作清单。 */
+.am-node .am-heatbdg {
+  background: color-mix(in srgb, var(--am-cyan) 15%, transparent); color: var(--am-cyan);
+  font-variant-numeric: tabular-nums;
+}
+.am-node .am-heatbdg:focus-visible { outline: 2px solid var(--am-cyan); outline-offset: 1px; }
+.am-root .am-node.am-heated { outline: 2px solid color-mix(in srgb, var(--am-cyan) 42%, transparent); outline-offset: -2px; }
+/* 防重复明示黄条（0.2.0 P4，需求正典 F12）：与「仓库已变」黄条同一预警视觉语言
+ * （琥珀左边条 + 琥珀淡底）；条目名是可点按钮（键盘可及），点开对应任务详情/需求阅读页。 */
+.am-root .am-dupwarn {
+  margin: 8px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--am-ink);
+  border-left: 3px solid var(--am-amber); padding: 5px 9px; border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--am-amber) 10%, var(--am-panel));
+}
+.am-root .am-dupitem {
+  border: 0; background: transparent; padding: 0 2px; margin: 0; font: inherit; color: var(--am-accent);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; border-radius: 4px;
+}
+.am-root .am-dupitem:hover { color: var(--am-hover); }
+.am-root .am-dupitem:focus-visible { outline: 2px solid var(--am-accent); outline-offset: 1px; }
+/* 时间线体检条目的类型 pill 绿/红着色（pass/fail；未知结论保持中性 pill）。 */
+.am-root .am-tl-row .am-pill.check.pass { background: color-mix(in srgb, var(--am-ty-md, #34d399) 15%, transparent); color: var(--am-ty-md, #34d399); }
+.am-root .am-tl-row .am-pill.check.fail { background: color-mix(in srgb, var(--am-err, #ef4444) 14%, transparent); color: var(--am-err, #ef4444); }
+/* 豁免条目 pill（M3 R4，D33）：第三色独立档——放行既不是通过也不是失败。 */
+.am-root .am-tl-row .am-pill.check.waived { background: color-mix(in srgb, var(--am-purple) 16%, transparent); color: var(--am-purple); }
+/* 绿红转折标记：由绿转红琥珀（要注意）、由红转绿绿（已解决）；小号胶囊挂在条目行尾。 */
+.am-root .am-tl-row .am-tl-turn { font-size: 10.5px; line-height: 1; border-radius: 5px; padding: 3px 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.am-root .am-tl-row .am-tl-turn.to-fail { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); }
+.am-root .am-tl-row .am-tl-turn.to-pass { background: color-mix(in srgb, var(--am-ty-md, #34d399) 15%, transparent); color: var(--am-ty-md, #34d399); }
+
+/* ---- 版本管理（M2 第 5 轮·后半，PLAN §11.10）：状态条未提交提示 / 抽屉历史段 / diff / 回收站 ---- */
+/* 状态条「有 N 项未提交」：琥珀胶囊（要注意的事），N=0 或全项目非 git 时隐藏（shell hidden 属性）。 */
+.am-root .am-uncommitted { font-size: 12px; line-height: 1; border-radius: 99px; padding: 4px 10px; white-space: nowrap; background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); font-variant-numeric: tabular-nums; }
+/* 抽屉「历史」段：批次行 = <details> 折叠（时刻 + 操作白话名）；展开后 diff 与恢复按钮。 */
+.am-root .am-hist { display: flex; flex-direction: column; gap: 4px; }
+.am-root .am-hist-batch { border: 1px solid var(--am-line); border-radius: 8px; overflow: hidden; }
+.am-root .am-hist-batch > summary { display: flex; align-items: center; gap: 8px; padding: 6px 9px; font-size: 12.5px; cursor: pointer; list-style: none; user-select: none; }
+.am-root .am-hist-batch > summary::-webkit-details-marker { display: none; }
+.am-root .am-hist-batch > summary::before { content: "▸"; color: var(--am-faint); font-size: 10px; }
+.am-root .am-hist-batch[open] > summary::before { content: "▾"; }
+.am-root .am-hist-batch > summary:hover { background: var(--am-chip); }
+.am-root .am-hist-clock { color: var(--am-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.am-root .am-hist-op { color: var(--am-ink); font-weight: 500; }
+.am-root .am-hist-body { border-top: 1px solid var(--am-line); padding: 8px 9px; }
+.am-root .am-hist-stat { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--am-sub); margin-bottom: 6px; }
+.am-root .am-hist-stat .am-dstat-add { color: var(--am-ty-md, #34d399); font-weight: 600; font-variant-numeric: tabular-nums; }
+.am-root .am-hist-stat .am-dstat-del { color: var(--am-err, #ef4444); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* 行级 diff：增删行按色档着色，等宽小字；只显示增删行（same 行跳过不渲染）。 */
+.am-root .am-diff { font-family: var(--am-mono, ui-monospace, monospace); font-size: 11.5px; line-height: 1.5; background: var(--am-chip); border-radius: 6px; padding: 6px 8px; max-height: 240px; overflow: auto; }
+.am-root .am-diff .am-diff-add { color: var(--am-ty-md, #34d399); background: color-mix(in srgb, var(--am-ty-md, #34d399) 10%, transparent); border-radius: 3px; padding: 0 4px; white-space: pre-wrap; word-break: break-all; }
+.am-root .am-diff .am-diff-del { color: var(--am-err, #ef4444); background: color-mix(in srgb, var(--am-err, #ef4444) 10%, transparent); border-radius: 3px; padding: 0 4px; white-space: pre-wrap; word-break: break-all; }
+.am-root .am-diff .am-diff-note { color: var(--am-faint); padding: 2px 4px; }
+/* 时间线页回收站折叠区：标题行常显计数，条目行点恢复。 */
+.am-root .am-trash { border: 1px solid var(--am-line); border-radius: 10px; margin: 0 16px 10px; padding: 0 10px; background: var(--am-panel, transparent); }
+.am-root .am-trash > summary { display: flex; align-items: center; gap: 8px; padding: 8px 2px; font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
+.am-root .am-trash > summary::-webkit-details-marker { display: none; }
+.am-root .am-trash > summary::before { content: "▸"; color: var(--am-faint); font-size: 10px; }
+.am-root .am-trash[open] > summary::before { content: "▾"; }
+.am-root .am-trash > summary em { font-style: normal; font-weight: 500; color: var(--am-sub); font-variant-numeric: tabular-nums; }
+.am-root .am-trash .am-trash-row { border-top: 1px solid var(--am-line); }
+/* 总览项目卡的未提交行（与事件行同字号，琥珀提示色）。 */
+.am-root .am-dcard-unc { font-size: 12px; color: var(--am-amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 改动影响（M2-R9，PLAN D14）：项目抽屉里的入口节——「分析工作区改动」按钮 + 提交范围表单。 */
+.am-root .am-diff-form { display: grid; gap: 6px; margin-top: 8px; }
+
+/* ---------- markdown 正文渲染（F8 门面第一项，2026-11-22 门面批）----------
+ * 文档/需求档案/任务书/坑库/记忆正文经 md.ts（marked+DOMPurify）渲染后统一挂 .am-mdoc。
+ * 容器沿用所在表面的 am-dbody / am-pitbody 卡片壳（边框/圆角/内边距），这里覆盖纯文本
+ * 直出的残留口径（white-space pre-wrap → 正文流式）并给块级元素定暗/亮双主题可读样式
+ * （变量走 light-dark()，跟 color-scheme 自动换档）。 */
+.am-root .am-mdoc { white-space: normal; font-size: 13.5px; line-height: 1.75; color: var(--am-ink); overflow-wrap: anywhere; }
+.am-root .am-mdoc > :first-child { margin-top: 0; }
+.am-root .am-mdoc > :last-child { margin-bottom: 0; }
+.am-root .am-mdoc p { margin: 0 0 10px; }
+.am-root .am-mdoc h1, .am-root .am-mdoc h2, .am-root .am-mdoc h3,
+.am-root .am-mdoc h4, .am-root .am-mdoc h5, .am-root .am-mdoc h6 {
+  margin: 16px 0 8px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere;
+}
+.am-root .am-mdoc h1 { font-size: 1.5em; }
+.am-root .am-mdoc h2 { font-size: 1.3em; }
+.am-root .am-mdoc h3 { font-size: 1.12em; }
+.am-root .am-mdoc h4, .am-root .am-mdoc h5, .am-root .am-mdoc h6 { font-size: 1em; }
+.am-root .am-mdoc h1:first-child, .am-root .am-mdoc h2:first-child, .am-root .am-mdoc h3:first-child { margin-top: 0; }
+.am-root .am-mdoc ul, .am-root .am-mdoc ol { margin: 0 0 10px; padding-left: 1.6em; }
+.am-root .am-mdoc li { margin: 3px 0; }
+.am-root .am-mdoc li > ul, .am-root .am-mdoc li > ol { margin: 3px 0 3px 0; }
+.am-root .am-mdoc table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 12.5px; display: block; overflow-x: auto; }
+.am-root .am-mdoc th, .am-root .am-mdoc td { border: 1px solid var(--am-line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.am-root .am-mdoc th { background: var(--am-chip); font-weight: 600; }
+.am-root .am-mdoc pre {
+  background: color-mix(in srgb, var(--am-line) 38%, var(--am-card));
+  border: 1px solid var(--am-line); border-radius: 8px; padding: 10px 12px;
+  margin: 0 0 12px; overflow-x: auto; white-space: pre; font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px; line-height: 1.6;
+}
+.am-root .am-mdoc pre code { background: transparent; border: 0; padding: 0; font-size: inherit; white-space: pre; }
+.am-root .am-mdoc :not(pre) > code {
+  background: var(--am-chip); border: 1px solid var(--am-line); border-radius: 5px;
+  padding: 1px 5px; font-size: .92em; font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere;
+}
+.am-root .am-mdoc blockquote {
+  margin: 0 0 12px; padding: 6px 12px; border-left: 3px solid color-mix(in srgb, var(--am-accent) 55%, var(--am-line));
+  background: color-mix(in srgb, var(--am-accent) 6%, transparent); border-radius: 0 8px 8px 0; color: var(--am-sub);
+}
+.am-root .am-mdoc blockquote p { margin: 0 0 6px; }
+.am-root .am-mdoc blockquote :last-child { margin-bottom: 0; }
+.am-root .am-mdoc a { color: var(--am-accent); overflow-wrap: anywhere; }
+.am-root .am-mdoc a:hover { text-decoration: underline; }
+.am-root .am-mdoc hr { border: 0; border-top: 1px solid var(--am-line); margin: 14px 0; }
+.am-root .am-mdoc img { max-width: 100%; height: auto; border: 1px solid var(--am-line); border-radius: 8px; display: block; margin: 0 0 12px; }
+/* 图片加载失败占位（md.ts IMG_MISS_ROLE）：文字说明不留破图图标。 */
+.am-root .am-mdoc-imgmiss {
+  display: block; font-size: 12px; color: var(--am-faint); background: var(--am-chip);
+  border: 1px dashed var(--am-line); border-radius: 8px; padding: 8px 10px; margin: 0 0 12px;
+}
+/* 外链图片占位块（md.ts IMG_EXT_ROLE，P10 ①）：默认不请求外域，点击才加载（本会话）。 */
+.am-root .am-mdoc-imgext {
+  display: block; width: 100%; text-align: left; font: inherit; font-size: 12px; cursor: pointer;
+  color: var(--am-sub); background: var(--am-chip);
+  border: 1px dashed var(--am-line); border-radius: 8px; padding: 8px 10px; margin: 0 0 12px;
+}
+.am-root .am-mdoc-imgext:hover { border-color: var(--am-hover); color: var(--am-ink); }
+.am-root .am-mdoc-imgext:focus-visible { outline: 2px solid var(--am-accent); outline-offset: 1px; }
+
+/* ---------- 区域图（MiniGraph，2026-11-22 导航纲领切片，REQUIREMENTS 二「导航纲领」）----------
+   列表迷你流程线 / 阅读页顶部影响链横条卡 / 功能抽屉局部区域图共用 minigraph.ts 渲染：
+   节点语义色与画布一致（功能=项目主色 / 任务=琥珀 / 需求=项目第二色 / 文件=青 / 文档=灰），
+   边三色同画布（flow 蓝 / spine 灰 / ref 琥珀虚线）。
+   0.1.1 P2 补两类伴随节点：坑=玫红（状态徽标另按未修红/已绕过琥珀走）、记忆（决策）=绿。 */
+
+.am-root .am-mg { position: relative; }
+.am-root .am-mg.vertical { max-width: 100%; }
+.am-root .am-mg-box { position: absolute; inset: 0; }
+.am-root .am-mg-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.am-root .am-mg-node {
+  position: absolute; width: 150px; text-align: left; cursor: pointer; overflow: hidden;
+  background: var(--am-card); border: 1px solid var(--am-line); border-radius: 9px;
+  padding: 6px 9px 7px; color: var(--am-ink); font: inherit;
+  transition: border-color .12s, box-shadow .12s;
+}
+.am-root .am-mg-node:hover { border-color: var(--am-hover); box-shadow: var(--am-shadow-2); }
+.am-root .am-mg-node.anchor { box-shadow: 0 0 0 2px color-mix(in srgb, var(--am-accent) 45%, transparent); }
+.am-root .am-mg-node.k-feature { border-left: 3px solid var(--am-pc, var(--am-accent)); }
+.am-root .am-mg-node.k-task { border-left: 3px solid var(--am-amber); }
+.am-root .am-mg-node.k-spec { border-left: 3px solid var(--am-p1); }
+.am-root .am-mg-node.k-doc { border-left: 3px solid var(--am-faint); }
+.am-root .am-mg-node.k-file { border-left: 3px solid var(--am-cyan); }
+.am-root .am-mg-node.k-pit { border-left: 3px solid var(--am-p2); }
+.am-root .am-mg-node.k-memory { border-left: 3px solid var(--am-green); }
+.am-root .am-mg-node.k-more { border-style: dashed; background: var(--am-chip); color: var(--am-sub); }
+.am-root .am-mg-node .t {
+  font-size: 12.5px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.am-root .am-mg-node .s { font-size: 11.5px; color: var(--am-sub); margin-top: 2px; }
+.am-root .am-mg-bdg {
+  display: inline-block; font-size: 10.5px; line-height: 1.4; border-radius: 99px; padding: 1px 7px;
+  margin: 4px 3px 0 0; background: var(--am-chip); color: var(--am-faint); white-space: nowrap;
+}
+.am-root .am-mg-bdg.err { background: color-mix(in srgb, var(--am-err, #ef4444) 14%, transparent); color: var(--am-err, #ef4444); }
+.am-root .am-mg-bdg.warn { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); }
+/* 边三色与画布同语言（画布 .am-edge.flow/.spine/.import 同源配色）。 */
+.am-root .am-mg-edge { fill: none; stroke-width: 1.8; opacity: .9; }
+.am-root .am-mg-edge.flow { stroke: var(--am-accent); }
+.am-root .am-mg-edge.spine { stroke: var(--am-faint); opacity: .65; }
+.am-root .am-mg-edge.ref { stroke: var(--am-glow); stroke-dasharray: 5 4; }
+
+/* 列表迷你流程线（一两行高）：任务卡/需求卡下方胶囊链 +「区域图」展开位。 */
+.am-root .am-mini { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.am-root .am-mini.inlist { margin: -4px 0 8px 4px; }
+.am-root .am-mini-line { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.am-root .am-mini-chip {
+  font-size: 11.5px; line-height: 1.5; max-width: 148px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; padding: 1px 8px; border-radius: 99px; background: var(--am-chip); color: var(--am-sub);
+  border: 1px solid var(--am-line);
+}
+.am-root .am-mini-chip.anchor { color: var(--am-ink); border-color: color-mix(in srgb, var(--am-accent) 45%, var(--am-line)); }
+.am-root .am-mini-chip.k-spec { border-left: 3px solid var(--am-p1); }
+.am-root .am-mini-chip.k-task { border-left: 3px solid var(--am-amber); }
+.am-root .am-mini-chip.k-feature { border-left: 3px solid var(--am-accent); }
+.am-root .am-mini-chip.k-file { border-left: 3px solid var(--am-cyan); }
+.am-root .am-mini-arrow { color: var(--am-faint); font-size: 11px; flex: none; }
+.am-root .am-mini-x {
+  flex: none; font-size: 11.5px; line-height: 1.5; padding: 1px 9px; border-radius: 99px; cursor: pointer;
+  border: 1px dashed color-mix(in srgb, var(--am-accent) 45%, var(--am-line)); background: transparent; color: var(--am-accent);
+}
+.am-root .am-mini-x:hover { background: color-mix(in srgb, var(--am-accent) 10%, transparent); }
+/* 0.2.1 视觉纪律（用户走查「节点布局太急/大小不一致」）：看板迷你流程线三定——
+   ①计数胶囊（N 文件）永不截断 ②标题/功能胶囊按层定宽上限（截断位置可预期、卡与卡一致）
+   ③整线吃满卡片行宽；箭头与「区域图」固定不缩。文档/坑/记忆列表（.inlist）沿用全局上限不受影响。 */
+.am-root .am-kcol .am-mini { flex: 1 1 auto; flex-wrap: nowrap; }
+.am-root .am-kcol .am-mini-line { flex: 1 1 auto; }
+.am-root .am-kcol .am-mini-chip { flex: 0 1 auto; min-width: 0; }
+.am-root .am-kcol .am-mini-chip.k-task, .am-root .am-kcol .am-mini-chip.k-spec { max-width: 88px; }
+.am-root .am-kcol .am-mini-chip.k-feature { max-width: 76px; }
+.am-root .am-kcol .am-mini-chip.k-file { flex: none; max-width: none; }
+.am-root .am-mini-mg { flex-basis: 100%; margin-top: 4px; }
+
+/* ---------- 全景追溯（0.1.1 P3，画布第四种视图态：需求 → 任务 → 功能 → 文件四层全图）----------
+   卡片种类沿用区域图同一批语义色（styles 上方 .am-mg-node.k-* 注释）：需求=紫（项目第二色）/
+   任务=琥珀 / 折叠=中性虚线；功能卡（.am-f 项目色）与文件卡（.am-sat.k-file 青）零新发明。 */
+.am-root .am-sat.k-spec { --am-ty-bar: var(--am-p1); }
+.am-root .am-sat.k-task { --am-ty-bar: var(--am-amber); }
+.am-root .am-node.k-fold {
+  border: 1.5px dashed color-mix(in srgb, var(--am-accent) 45%, var(--am-line));
+  background: color-mix(in srgb, var(--am-accent) 6%, var(--am-card));
+}
+.am-root .am-node.k-fold .t { color: var(--am-sub); }
+/* 状态徽标行（0.1.1 P3：任务执行阶段 / 需求状态 / 覆盖条数；既有卡片不带这一行 = 结构不变）。 */
+.am-root .am-marks { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.am-root .am-mark.err { background: color-mix(in srgb, var(--am-err, #ef4444) 14%, transparent); color: var(--am-err, #ef4444); }
+/* 层间连边与依赖入边（0.1.1 P3）：半透明中性淡线，不抢主流程边（flow 蓝 / spine 灰 / import 琥珀）；
+   波及贯穿时换琥珀流动虚线（.am-edge.am-lit 同款）。 */
+.am-root .am-edge.layer { stroke: var(--am-faint); stroke-width: 1.4; opacity: .32; }
+.am-root.am-dim .am-edge.layer:not(.am-lit) { opacity: .05; }
+/* 层名标注（0.1.1 P3）：画在层间走廊里、与本层最左卡片左对齐；字号与上间距按 1/z 反向放大
+   （屏幕像素恒定——拉远看全貌时卡片缩成色块，层名仍读得清，与色块档 .am-blockn 同一手法）。 */
+/* 0.2.1 终审 F1 清偿：层名标注从 z-index 1 提到 3——原来与卡片同层会被卡片盖住（pointer-events
+   本就是 none，提到卡片之上只影响视觉可见性，不影响任何手势）。 */
+.am-root .am-tlayer { position: absolute; pointer-events: none; z-index: 3; }
+.am-root .am-tlayer-i {
+  display: flex; align-items: baseline; gap: 8px;
+  transform: scale(calc(1 / var(--am-z, 1))); transform-origin: left bottom;
+}
+.am-root .am-tlayer-n { font-size: 15px; font-weight: 600; color: var(--am-ink); letter-spacing: .04em; }
+.am-root .am-tlayer-d { font-size: 12.5px; color: var(--am-faint); }
+.am-root .am-tlayer.k-spec .am-tlayer-n { color: var(--am-p1); }
+.am-root .am-tlayer.k-task .am-tlayer-n { color: var(--am-amber); }
+.am-root .am-tlayer.k-feature .am-tlayer-n { color: var(--am-accent); }
+.am-root .am-tlayer.k-file .am-tlayer-n { color: var(--am-cyan); }
+/* 「折叠」入口（项目超过 200 个节点的保护线、且该层当前展开时给）：屏幕像素大小恒定。 */
+.am-root .am-tlayer-x {
+  pointer-events: auto; cursor: pointer; font-size: 12px; line-height: 1.5;
+  border: 1px dashed color-mix(in srgb, var(--am-accent) 45%, var(--am-line));
+  background: var(--am-panel); color: var(--am-accent); border-radius: 99px; padding: 1px 9px; white-space: nowrap;
+}
+.am-root .am-tlayer-x:hover { background: color-mix(in srgb, var(--am-accent) 10%, transparent); }
+
+/* 阅读页/抽屉顶部的「影响链」横条卡（可折叠）。 */
+.am-root .am-mgbar { border: 1px solid color-mix(in srgb, var(--am-accent) 30%, var(--am-line)); background: color-mix(in srgb, var(--am-accent) 5%, var(--am-panel)); border-radius: 10px; padding: 8px 10px 10px; margin: 10px 0 12px; }
+.am-root .am-mgbar-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-width: 0; }
+.am-root .am-mgbar-t { font-size: 12px; font-weight: 600; color: var(--am-accent); flex: none; letter-spacing: .04em; }
+.am-root .am-mgbar-s { font-size: 12px; color: var(--am-sub); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-root .am-mgbar-x { margin-left: auto; flex: none; font-size: 12px; cursor: pointer; border: 1px solid var(--am-line); background: var(--am-panel); color: var(--am-sub); border-radius: 99px; padding: 2px 10px; }
+.am-root .am-mgbar-cv { margin-left: 0; flex: none; }
+.am-root .am-mgbar-b.off { display: none; }
+.am-root .am-mgsec-host { margin-top: 6px; }
+
+/* ---------- 直播模式 + Diff 区域图（0.2.0 P7）----------
+   动效沿用既有动画语言（am-ripple 弹入 + 琥珀辉光描边 + am-dash 流动虚线），只加呼吸节奏：
+   am-breathe = 辉光强弱缓慢起伏（呼吸灯），点亮/标记对象都用它，不发明新视觉体系。 */
+@keyframes am-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px var(--am-glow), 0 0 10px light-dark(rgba(245, 158, 11, .18), rgba(245, 176, 65, .22)); }
+  50% { box-shadow: 0 0 0 2.5px var(--am-glow), 0 0 22px light-dark(rgba(245, 158, 11, .38), rgba(245, 176, 65, .42)); }
+}
+/* 宽弹窗（直播视图 / Diff 区域图看图）：窄卡装不下「图 + 侧栏」。 */
+.am-root .am-dialog.wide { width: min(1080px, 94vw); }
+.am-root .am-dialog.wide .am-dlg-b { max-height: min(74vh, 680px); }
+/* 直播视图：左区域图 + 右进度上报流侧栏。 */
+.am-root .am-live-row { display: flex; gap: 14px; align-items: flex-start; margin-top: 8px; }
+.am-root .am-live-graph { flex: 1 1 auto; min-width: 0; overflow: auto; }
+.am-root .am-live-feed {
+  flex: 0 0 320px; max-height: 460px; overflow: auto; display: flex; flex-direction: column; gap: 8px;
+  border-left: 1px solid var(--am-line); padding-left: 12px;
+}
+.am-root .am-live-deg {
+  display: flex; gap: 10px; align-items: center; margin: 6px 0 2px; padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--am-amber) 45%, var(--am-line)); border-radius: 10px;
+  background: color-mix(in srgb, var(--am-amber) 10%, transparent); color: var(--am-amber); font-size: 12.5px;
+}
+.am-root .am-live-deg button { flex: none; }
+.am-root .am-live-ev {
+  display: block; text-align: left; cursor: pointer; border: 1px solid var(--am-line);
+  background: var(--am-card); border-radius: 10px; padding: 8px 10px; font: inherit; color: var(--am-ink);
+}
+.am-root .am-live-ev:hover { border-color: var(--am-hover); box-shadow: var(--am-shadow-1); }
+.am-root .am-live-ev-h { font-size: 11.5px; color: var(--am-faint); }
+.am-root .am-live-ev-sum { font-size: 13px; margin: 3px 0 2px; overflow-wrap: anywhere; }
+.am-root .am-live-ev-files { font-size: 11.5px; color: var(--am-cyan); overflow-wrap: anywhere; }
+/* 直播点亮（呼吸灯 + 描边动效）：上报流累计涉及的文件节点逐个亮起，辉光呼吸。 */
+.am-root .am-mg-node.am-live-lit {
+  animation: am-ripple .5s cubic-bezier(.22, 1, .36, 1), am-breathe 1.8s ease-in-out .5s infinite;
+  outline: 2px solid var(--am-glow); outline-offset: -1px;
+}
+/* Diff 区域图：绿=新加的联系（流动虚线，活着的边）/ 红=断掉的联系（虚线，留痕）。 */
+.am-root .am-mg-edge.diff-add { stroke: var(--am-green); stroke-dasharray: 6 4; animation: am-dash .7s linear infinite; opacity: .95; }
+.am-root .am-mg-edge.diff-del { stroke: var(--am-red); stroke-dasharray: 6 4; opacity: .85; }
+.am-root .am-mg-node.diff-add { outline: 2px solid var(--am-green); outline-offset: -1px; animation: am-ripple .5s cubic-bezier(.22, 1, .36, 1), am-breathe 1.8s ease-in-out .5s infinite; }
+.am-root .am-mg-node.diff-del { outline: 2px solid var(--am-red); outline-offset: -1px; animation: am-ripple .5s cubic-bezier(.22, 1, .36, 1), am-breathe 1.8s ease-in-out .5s infinite; }
+.am-root .am-mg-node.diff-touch { outline: 2px solid var(--am-amber); outline-offset: -1px; animation: am-ripple .5s cubic-bezier(.22, 1, .36, 1), am-breathe 1.8s ease-in-out .5s infinite; }
+/* 图例（白话两色）。 */
+.am-root .am-mg-legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 2px; }
+.am-root .am-mg-legend-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--am-sub); }
+.am-root .am-mg-legend-chip::before { content: ''; width: 14px; height: 3px; border-radius: 2px; background: currentColor; }
+.am-root .am-mg-legend-chip.add { color: var(--am-green); }
+.am-root .am-mg-legend-chip.del { color: var(--am-red); }
+.am-root .am-diff-graph { min-height: 60px; overflow: auto; margin-top: 8px; }
+/* 任务详情/影响链横条的「看直播」入口：横条窄，按钮换行不挤标题。 */
+.am-root .am-mgbar-h { flex-wrap: wrap; }
+
+/* 阅读页两栏：主文 + 右栏纯目录（导航纲领切片：右栏降级纯目录）。 */
+.am-root .am-readgrid { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 20px; align-items: start; max-width: 1020px; margin: 0 auto; }
+.am-root .am-readgrid .am-reader { max-width: none; margin: 0; }
+.am-root .am-toc { position: sticky; top: 12px; border-left: 1px solid var(--am-line); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 2px; }
+.am-root .am-toc-t { font-size: 11.5px; font-weight: 600; color: var(--am-faint); letter-spacing: .06em; margin-bottom: 4px; }
+.am-root .am-toc-i {
+  text-align: left; font-size: 12.5px; line-height: 1.5; color: var(--am-sub); cursor: pointer;
+  background: transparent; border: 0; padding: 2px 6px; border-radius: 6px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.am-root .am-toc-i.lv3 { padding-left: 20px; font-size: 12px; }
+.am-root .am-toc-i:hover { color: var(--am-ink); background: var(--am-chip); }
+.am-root .am-toc-i.on { color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 10%, transparent); }
+@media (max-width: 900px) { .am-root .am-readgrid { grid-template-columns: 1fr; } .am-root .am-toc { position: static; border-left: 0; border-bottom: 1px solid var(--am-line); padding: 0 0 8px; } }
+
+/* ---- P4 收件箱：需求包大卡 / 功能候选卡 / 批量条 / 画布候选预览层 ---- */
+
+/* 候选卡通用新增件：采纳后会发生什么汇总行 / 扫描基线行 / 仓库已变黄条。 */
+.am-root .am-cand-will {
+  margin: 8px 0 0; padding: 5px 9px; font-size: 12.5px; line-height: 1.5; color: var(--am-ink);
+  background: color-mix(in srgb, var(--am-accent) 7%, var(--am-panel));
+  border: 1px solid color-mix(in srgb, var(--am-accent) 25%, var(--am-line)); border-radius: 8px;
+}
+.am-root .am-cand .am-cbase { margin-top: 6px; font-size: 12px; color: var(--am-faint); }
+.am-root .am-cand .am-cstale {
+  margin: 8px 0 0; font-size: 12.5px; line-height: 1.55;
+  border-left: 3px solid var(--am-amber); padding: 5px 9px; border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--am-amber) 10%, var(--am-panel));
+}
+
+/* 批量条：全部采纳 / 按类型采纳 / 忽略全部（0.2.1 用词归一）。 */
+.am-root .am-inbox-bulk {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 6px 0 2px; padding: 7px 10px; border: 1px dashed var(--am-line); border-radius: 10px;
+}
+.am-root .am-inbox-bulk details { position: relative; }
+.am-root .am-inbox-bulk summary {
+  cursor: pointer; list-style: none; font-size: 12.5px; color: var(--am-sub);
+  border: 1px solid var(--am-line); border-radius: 8px; padding: 3px 10px; background: var(--am-panel);
+}
+.am-root .am-inbox-bulk summary:hover { color: var(--am-ink); border-color: color-mix(in srgb, var(--am-accent) 40%, var(--am-line)); }
+.am-root .am-inbox-bulk details[open] summary { border-color: var(--am-accent); color: var(--am-accent); }
+.am-root .am-inbox-bulk details > .am-btn { display: block; margin-top: 4px; }
+
+/* 需求包大卡（spec）：md 正文 / 澄清问题 / 验收草稿（勾选剔除 + 场景级徽标）/ 任务拆解。 */
+.am-root .am-cand.spec { padding: 12px 14px; }
+.am-root .am-cand.spec .t[contenteditable] {
+  outline: none; border-bottom: 1px dashed color-mix(in srgb, var(--am-accent) 40%, var(--am-line));
+  cursor: text; min-width: 120px;
+}
+.am-root .am-cand.spec .t[contenteditable]:focus { border-bottom-style: solid; border-color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 6%, transparent); }
+.am-root .am-sub-body { margin: 10px 0 0; border: 1px solid var(--am-line); border-radius: 8px; padding: 8px 12px; max-height: 300px; overflow: auto; }
+.am-root .am-sub-q, .am-root .am-sub-acc, .am-root .am-sub-tasks, .am-root .am-gen-feats, .am-root .am-gen-edges { margin: 10px 0 0; }
+.am-root .am-ish2 { font-size: 12px; font-weight: 600; color: var(--am-sub); letter-spacing: .03em; margin-bottom: 4px; }
+.am-root .am-sub-accrow {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; line-height: 1.55;
+  padding: 3px 6px; border-radius: 6px; color: var(--am-sub);
+}
+.am-root .am-sub-accrow:hover { background: var(--am-chip); }
+.am-root .am-sub-accrow.cut { opacity: .5; }
+.am-root .am-sub-accrow.cut .am-sub-acctext span:last-child { text-decoration: line-through; }
+.am-root .am-sub-accchk { accent-color: var(--am-accent); }
+.am-root .am-sub-acctext { display: inline; cursor: pointer; flex: 1; min-width: 200px; overflow-wrap: anywhere; }
+.am-root .am-sub-level { font-size: 11px; flex: none; }
+.am-root .am-sub-acccheck { font-size: 11.5px; color: var(--am-faint); font-family: ui-monospace, Consolas, monospace; flex: none; }
+.am-root .am-sub-taskrow { font-size: 12.5px; color: var(--am-sub); line-height: 1.6; padding: 2px 6px; }
+.am-root .am-sub-taskrow span { overflow-wrap: anywhere; }
+
+/* 功能候选卡（generate）：功能行就地编辑 / 文件 chips / 流程边列表 / 原文块。 */
+.am-root .am-cand.generate { padding: 12px 14px; }
+.am-root .am-gen-why { margin-top: 6px; }
+.am-root .am-gen-feat { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 4px 6px 2px; border-radius: 6px; }
+.am-root .am-gen-feat:hover { background: var(--am-chip); }
+.am-root .am-gen-fname {
+  font-size: 13px; font-weight: 600; color: var(--am-ink); outline: none;
+  border-bottom: 1px dashed color-mix(in srgb, var(--am-accent) 40%, var(--am-line)); cursor: text;
+}
+.am-root .am-gen-fname:focus { border-bottom-style: solid; border-color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 6%, transparent); }
+.am-root .am-gen-fdesc { font-size: 12px; color: var(--am-sub); outline: none; border-bottom: 1px dashed var(--am-line); cursor: text; overflow-wrap: anywhere; }
+.am-root .am-gen-fdesc:focus { border-bottom-style: solid; border-color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 6%, transparent); }
+.am-root .am-gen-fcount { font-size: 11.5px; color: var(--am-faint); flex: none; }
+.am-root .am-gen-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 6px 6px; }
+.am-root .am-gen-chip {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; line-height: 1.5;
+  padding: 1px 8px 1px 5px; border-radius: 99px; border: 1px solid var(--am-line);
+  background: var(--am-chip); color: var(--am-sub); cursor: pointer; font-family: ui-monospace, Consolas, monospace;
+}
+.am-root .am-gen-chip input { accent-color: var(--am-accent); }
+.am-root .am-gen-chip.cut { opacity: .45; }
+.am-root .am-gen-chip.cut span { text-decoration: line-through; }
+.am-root .am-gen-edge { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--am-sub); padding: 3px 6px; border-radius: 6px; }
+.am-root .am-gen-edge.cut span:first-child { text-decoration: line-through; opacity: .5; }
+.am-root .am-gen-edge .am-btn { margin-left: auto; font-size: 11.5px; padding: 1px 9px; }
+.am-root .am-gen-raw {
+  margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--am-line); border-radius: 8px;
+  font-size: 11.5px; line-height: 1.5; color: var(--am-sub); overflow: auto; max-height: 220px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+/* 会话采收条目徽标与摘要（P4 子卡化：徽标在原行前，原行文本不动）。 */
+.am-root .am-hvpill { font-size: 11px; flex: none; }
+.am-root .am-hvabs { flex-basis: 100%; font-size: 12px; color: var(--am-faint); line-height: 1.5; padding-left: 2px; overflow-wrap: anywhere; }
+
+/* 画布候选预览层（P4）：半透明叠加面板浮在画布视口上（不动真库、不遮画布交互）。 */
+.am-root .am-iprev {
+  position: absolute; top: 12px; right: 12px; width: 400px; max-height: calc(100% - 24px);
+  overflow: auto; z-index: 30; padding: 12px 14px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--am-panel) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--am-accent) 35%, var(--am-line));
+  box-shadow: 0 8px 28px rgb(0 0 0 / .18);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.am-root .am-iprev-h { display: flex; align-items: center; gap: 8px; }
+.am-root .am-iprev-t { font-size: 13px; font-weight: 600; color: var(--am-ink); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-root .am-iprev-x { font-size: 12px; padding: 2px 10px; }
+.am-root .am-iprev-note { font-size: 12px; line-height: 1.55; color: var(--am-sub); }
+.am-root .am-iprev-feats { display: flex; flex-direction: column; gap: 6px; }
+.am-root .am-iprev-f {
+  border: 1px dashed color-mix(in srgb, var(--am-accent) 40%, var(--am-line)); border-radius: 10px;
+  padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; opacity: .92;
+}
+.am-root .am-iprev-f.dragover { border-style: solid; border-color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 8%, transparent); }
+.am-root .am-iprev-frow { display: flex; align-items: baseline; gap: 6px; }
+.am-root .am-iprev-fname {
+  font-size: 12.5px; font-weight: 600; color: var(--am-ink); outline: none; overflow-wrap: anywhere;
+  border-bottom: 1px dashed color-mix(in srgb, var(--am-accent) 40%, var(--am-line)); cursor: text;
+}
+.am-root .am-iprev-fname:focus { border-bottom-style: solid; border-color: var(--am-accent); }
+.am-root .am-iprev-fdesc { font-size: 11.5px; color: var(--am-sub); outline: none; overflow-wrap: anywhere; border-bottom: 1px dashed var(--am-line); cursor: text; }
+.am-root .am-iprev-fdesc:focus { border-bottom-style: solid; border-color: var(--am-accent); }
+.am-root .am-iprev-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.am-root .am-iprev-chip {
+  font-size: 11px; line-height: 1.5; padding: 1px 8px; border-radius: 99px; cursor: grab;
+  background: var(--am-chip); color: var(--am-sub); border: 1px solid var(--am-line);
+  font-family: ui-monospace, Consolas, monospace;
+}
+.am-root .am-iprev-chip:active { cursor: grabbing; }
+.am-root .am-iprev-edges { display: flex; flex-direction: column; gap: 3px; }
+.am-root .am-iprev-e { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--am-sub); padding: 2px 4px; border-radius: 6px; }
+.am-root .am-iprev-elabel { color: var(--am-ink); overflow-wrap: anywhere; }
+.am-root .am-iprev-enodes { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--am-faint); flex: 1; overflow-wrap: anywhere; }
+.am-root .am-iprev-e .am-btn { font-size: 11px; padding: 1px 9px; }
+.am-root .am-iprev-pool { border-top: 1px dashed var(--am-line); padding-top: 6px; }
+.am-root .am-iprev-pchips { position: relative; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 2px; max-height: 130px; overflow: auto; touch-action: none; }
+.am-root .am-iprev-pchip {
+  font-size: 11px; line-height: 1.5; padding: 1px 8px; border-radius: 99px; cursor: pointer; user-select: none;
+  background: transparent; color: var(--am-sub); border: 1px dashed var(--am-line);
+  font-family: ui-monospace, Consolas, monospace;
+}
+.am-root .am-iprev-pchip:hover { border-color: color-mix(in srgb, var(--am-accent) 45%, var(--am-line)); color: var(--am-ink); }
+.am-root .am-iprev-pchip.sel { border-style: solid; border-color: var(--am-accent); background: color-mix(in srgb, var(--am-accent) 12%, transparent); color: var(--am-ink); }
+.am-root .am-iprev-rubber {
+  position: absolute; z-index: 5; pointer-events: none;
+  border: 1px solid var(--am-accent); background: color-mix(in srgb, var(--am-accent) 12%, transparent); border-radius: 3px;
+}
+.am-root .am-iprev-cor {
+  border-top: 1px dashed var(--am-line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px;
+}
+.am-root .am-iprev-count { font-size: 12.5px; font-weight: 600; color: var(--am-accent); }
+.am-root .am-iprev-line { font-size: 12px; color: var(--am-sub); line-height: 1.55; padding: 1px 0 1px 10px; position: relative; overflow-wrap: anywhere; }
+.am-root .am-iprev-line::before { content: "→"; position: absolute; left: 0; color: var(--am-faint); }
+
+/* ---- P5 账本挂节点切片：缺口三态 + 画布缺口角标 + 影响链方向注解行 ---- */
+/* 缺口胶囊（矩阵行/图例）：红灯未豁免红、有证据未复跑琥珀、有声明无证据灰。 */
+.am-root .am-gap-pill { font-size: 11.5px; line-height: 1; font-weight: 600; border-radius: 5px; padding: 4px 7px; white-space: nowrap; }
+.am-root .am-gap-pill.err { background: color-mix(in srgb, var(--am-err, #ef4444) 14%, transparent); color: var(--am-err, #ef4444); }
+.am-root .am-gap-pill.warn { background: color-mix(in srgb, var(--am-amber) 16%, transparent); color: var(--am-amber); }
+.am-root .am-gap-pill.idle { background: var(--am-chip); color: var(--am-faint); }
+.am-root .am-gap-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+/* 功能卡缺口角标点：无覆盖灰 / 红灯红（红点赢过灰点；圆点绝对定位在卡右上角——不进卡内流式布局，卡高与自动版式零扰动，渲染量测不受影响）。 */
+.am-node .am-gapdot { position: absolute; top: 10px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--am-faint); opacity: .75; box-shadow: 0 0 0 2px color-mix(in srgb, var(--am-faint) 20%, transparent); }
+.am-node .am-gapdot.red { background: var(--am-err, #ef4444); opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--am-err, #ef4444) 25%, transparent); }
+/* 抽屉顶部影响链卡的方向注解行（功能锚点才有：上游需求任务 / 下游文件波及）。 */
+.am-root .am-mgbar-sub { font-size: 12px; color: var(--am-faint); margin: -2px 0 6px; }
+
+
+/* ---- P6 日历时间线切片：工具条日历入口 + 画布右上角回放日历面板 + 当日变更清单侧栏 ---- */
+/* 入口按钮在画布工具条（与「回放」选择器并列，语义成对；工具条在 .am-body 手势层之外，
+   不与画布拖空白/框选的既有落点冲突）；面板/侧栏浮在画布右上角（.am-cal 前缀 = render.ts
+   画布手势排除名单——pointerdown 落在浮层上不抢指针捕获）。 */
+.am-root .am-cal-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--am-line); border-radius: 99px; padding: 4px 11px;
+  font-size: 12.5px; color: var(--am-sub); background: transparent;
+  cursor: pointer; white-space: nowrap;
+}
+.am-root .am-cal-btn:hover:not(:disabled) { color: var(--am-accent); border-color: color-mix(in srgb, var(--am-accent) 55%, transparent); }
+.am-root .am-cal-btn:disabled { opacity: .55; cursor: not-allowed; }
+.am-root .am-cal-btn.live { color: var(--am-accent); border-color: color-mix(in srgb, var(--am-accent) 55%, transparent); background: color-mix(in srgb, var(--am-accent) 10%, transparent); }
+.am-root .am-cal-btn .am-ic { width: 14px; height: 14px; }
+.am-root .am-cal-panel, .am-root .am-cal-day {
+  position: absolute; top: 52px; right: 14px; z-index: 6;
+  background: var(--am-panel); border: 1px solid var(--am-line); border-radius: 12px;
+  padding: 12px 13px; box-shadow: var(--am-shadow-2, 0 8px 28px rgba(0,0,0,.18));
+  font-size: 12.5px; color: var(--am-ink);
+}
+.am-root .am-cal-panel[hidden], .am-root .am-cal-day[hidden] { display: none; }
+.am-root .am-cal-panel { width: 268px; }
+.am-root .am-cal-head { display: flex; align-items: center; gap: 6px; }
+.am-root .am-cal-head button {
+  border: 1px solid var(--am-line); background: transparent; color: var(--am-sub);
+  border-radius: 7px; padding: 2px 8px; cursor: pointer; font-size: 13px; line-height: 1.5;
+}
+.am-root .am-cal-head button:hover:not(:disabled) { color: var(--am-accent); border-color: color-mix(in srgb, var(--am-accent) 55%, transparent); }
+.am-root .am-cal-ym { flex: 1; text-align: center; font-weight: 600; font-size: 13px; }
+.am-root .am-cal-wk, .am-root .am-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 8px; }
+.am-root .am-cal-wk span { text-align: center; font-size: 11px; color: var(--am-faint); padding: 2px 0; }
+.am-root .am-cal-cell {
+  position: relative; border: none; background: transparent; border-radius: 7px; padding: 5px 0 7px;
+  font-size: 12px; color: var(--am-ink); cursor: pointer; text-align: center; line-height: 1;
+}
+.am-root .am-cal-cell:hover:not(:disabled) { background: color-mix(in srgb, var(--am-accent) 12%, transparent); }
+.am-root .am-cal-cell:disabled { cursor: not-allowed; }
+.am-root .am-cal-cell.off { color: var(--am-faint); opacity: .55; }
+.am-root .am-cal-cell.today { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--am-accent) 45%, transparent); }
+.am-root .am-cal-cell.sel { background: color-mix(in srgb, var(--am-accent) 22%, transparent); color: var(--am-accent); font-weight: 700; }
+/* 日格活动密度标记：数字胶囊，档位 1 灰 / 2 琥珀 / 3 红（多=热闹）。 */
+.am-root .am-cal-n {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 0;
+  font-style: normal; font-size: 9.5px; line-height: 1; font-weight: 600;
+  border-radius: 6px; padding: 1.5px 4px; color: var(--am-faint); background: var(--am-chip);
+}
+.am-root .am-cal-n.l2 { color: var(--am-amber); background: color-mix(in srgb, var(--am-amber) 14%, transparent); }
+.am-root .am-cal-n.l3 { color: var(--am-err, #ef4444); background: color-mix(in srgb, var(--am-err, #ef4444) 14%, transparent); }
+.am-root .am-cal-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; border-top: 1px dashed var(--am-line); padding-top: 10px; }
+.am-root .am-cal-foot button {
+  border: 1px solid var(--am-line); background: transparent; color: var(--am-sub);
+  border-radius: 7px; padding: 3px 8px; cursor: pointer; font-size: 12px; white-space: nowrap;
+}
+.am-root .am-cal-foot button:hover:not(:disabled) { color: var(--am-accent); border-color: color-mix(in srgb, var(--am-accent) 55%, transparent); }
+.am-root .am-cal-foot button:disabled { opacity: .5; cursor: not-allowed; }
+.am-root .am-cal-foot [data-role="cal-now"] { margin-left: auto; }
+/* 当日变更清单侧栏（日历面板左侧同高）。 */
+.am-root .am-cal-day { right: 296px; width: 300px; max-height: min(430px, calc(100% - 120px)); display: flex; flex-direction: column; }
+.am-root .am-cal-day-h { border-bottom: 1px dashed var(--am-line); padding-bottom: 8px; }
+.am-root .am-cal-day-t { font-weight: 600; font-size: 13px; }
+.am-root .am-cal-day-sub { color: var(--am-sub); font-size: 12px; line-height: 1.5; margin-top: 3px; }
+.am-root .am-cal-day-list { overflow-y: auto; margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+.am-root .am-cal-day-row {
+  display: flex; align-items: baseline; gap: 7px; text-align: left;
+  border: none; background: transparent; border-radius: 7px; padding: 5px 7px;
+  font-size: 12px; color: var(--am-ink); cursor: pointer;
+}
+.am-root .am-cal-day-row:hover:not(:disabled) { background: color-mix(in srgb, var(--am-accent) 12%, transparent); }
+.am-root .am-cal-day-row:disabled { cursor: default; color: var(--am-faint); }
+.am-root .am-cal-day-clock { font-variant-numeric: tabular-nums; color: var(--am-faint); flex: none; }
+.am-root .am-cal-day-kind { flex: none; color: var(--am-accent); font-weight: 600; }
+.am-root .am-cal-day-sum { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-root .am-cal-day-empty { color: var(--am-faint); font-size: 12px; padding: 6px 7px; }

@@ -1,0 +1,149 @@
+{
+  "version": 0,
+  "dismissed": [],
+  "candidates": [
+    {
+      "id": "generate:1",
+      "type": "generate",
+      "title": "功能候选：修订历史 + 发布快照包",
+      "payload": {
+        "rationale": "store.ts 与 sync.ts 近两周都在动「本地态与远端态怎么收敛」同一条线，改动挤在旧功能里容易互相牵连——建议拆两个独立功能盯住，各自带验收。",
+        "features": [
+          {
+            "name": "修订历史",
+            "description": "按 updatedAt 留近 20 版快照环，误删误改可回看恢复；快照存 localStorage 独立键，不占笔记正文",
+            "files": ["src/store.ts", "src/trash.ts"]
+          },
+          {
+            "name": "发布快照包",
+            "description": "导出时把整库打成带清单的 zip 快照，发布检查清单逐条对快照跑，不再逐篇点开核对",
+            "files": ["src/export.ts"]
+          }
+        ],
+        "flowEdges": [
+          {
+            "id": "eg1",
+            "from": "修订历史",
+            "to": "发布快照包",
+            "label": "快照清单带每篇的修订版本号"
+          },
+          {
+            "id": "eg2",
+            "from": "修订历史",
+            "to": "同步",
+            "label": "同步以修订快照做冲突比对基准"
+          }
+        ],
+        "tasks": [
+          {
+            "title": "修订历史：store 快照环固定 20 版",
+            "type": "实现",
+            "planned": ["修订历史"],
+            "files": ["src/store.ts"],
+            "docs": [],
+            "body": "复用 store 的落盘钩子，写前把旧版本挪进快照环；恢复入口挂在回收站同页。"
+          }
+        ]
+      },
+      "by": "阿鲸的 AI 助手",
+      "at": "2026-11-21T20:15:00+08:00"
+    },
+    {
+      "id": "spec:1",
+      "type": "spec",
+      "title": "笔记内双向链接与反链面板",
+      "payload": {
+        "spec": {
+          "title": "笔记内双向链接与反链面板",
+          "type": "需求",
+          "status": "草稿",
+          "mounts": ["feature:F1", "feature:F2"],
+          "body": "# 笔记内双向链接与反链面板\n\n正文里用 `[[标题]]` 引用另一篇笔记：输入时补全，保存后渲染成可点链接；被引用的笔记在反链面板列出全部引用方与所在段落摘录。复用全文搜索的索引管线做反链，不另起第二套索引。\n\n## 范围\n\n- 链接渲染只进编辑器与阅读视图，导出 HTML 把链接转成普通文本（避免导出物里出现死链）。\n- 重命名笔记时链接跟随标题更新；删掉的引用留红链提示，不静默清掉。"
+        },
+        "questions": [
+          "链接语法用 [[标题]] 还是复用 #标签？两套井号语义容易混，需要定一笔",
+          "反链面板放编辑器侧栏还是独立页？侧栏顺手但窄屏放不下",
+          "同步的另一端改了标题，链接跟随按谁的时间戳收敛？"
+        ],
+        "acceptance": [
+          {
+            "feature": "F1",
+            "text": "正文输入 [[鲸记]] 保存后重开页面，链接渲染可点，点开跳到那篇笔记",
+            "source": "docs/guide/getting-started.md#自动保存",
+            "level": "scenario"
+          },
+          {
+            "feature": "F2",
+            "text": "被引用的笔记在反链面板列出全部引用方与所在段落摘录，点引用方能跳回原文",
+            "source": "docs/specs/search.md#需求陈述",
+            "level": "scenario"
+          },
+          {
+            "feature": "F2",
+            "text": "反链索引随落盘增量更新：新增引用即现、删除引用即消（复用搜索索引管线）",
+            "source": "docs/specs/search.md#验收口径",
+            "check": "node --test src/search.test.ts",
+            "level": "unit"
+          }
+        ],
+        "tasks": [
+          {
+            "title": "双向链接语法解析与渲染（编辑器侧）",
+            "type": "实现",
+            "planned": ["F1"],
+            "files": ["src/editor.ts"],
+            "docs": ["docs/guide/getting-started.md"],
+            "body": "输入补全最小可用：`[[` 触发标题候选列表；渲染层把链接转成可点元素。",
+            "covers": [0]
+          },
+          {
+            "title": "反链面板与增量索引（搜索侧）",
+            "type": "实现",
+            "planned": ["F2"],
+            "files": ["src/search.ts"],
+            "docs": ["docs/specs/search.md"],
+            "body": "在词项倒排之上加引用关系表，落盘钩子里增量摘除/插入。",
+            "covers": [1, 2]
+          }
+        ]
+      },
+      "by": "阿鲸的 AI 助手",
+      "at": "2026-11-22T09:40:00+08:00"
+    },
+    {
+      "id": "harvest:1",
+      "type": "harvest",
+      "title": "周日会话采收：同步窗口与导出转义",
+      "payload": {
+        "items": [
+          {
+            "kind": "decision",
+            "title": "同步窗口期定为 5 秒：窗口内的本地改动合并成一次推送",
+            "body": "连击输入时同步队列每 5 秒收敛一次再推送，避免半成品状态外泄到另一端；窗口时长从设置页可调，缺省 5 秒。",
+            "mounts": ["feature:F4"]
+          },
+          {
+            "kind": "pit",
+            "title": "导出 HTML 属性值里的双引号未转义",
+            "state": "未修",
+            "why": "笔记正文里 title=\"鲸记\" 这类字面量导出 HTML 后属性值提前闭合，粘贴到博客排版被打断",
+            "how": "escape 函数补一行把双引号转成 &quot;，与既有尖括号转义同一条路径；复现用例加进 src/export.test.ts，对齐发布检查清单第 3 条",
+            "src": "会话「坑=」标记",
+            "mounts": ["feature:F3"]
+          },
+          {
+            "kind": "todo",
+            "title": "发布检查清单补一条「快照包对清单自测」",
+            "type": "文档",
+            "planned": ["F3"],
+            "files": [],
+            "docs": ["docs/runbook/release-checklist.md"],
+            "body": "发布快照包功能落地后，清单加一条：对 zip 快照跑同一组检查命令，别逐篇点开核对。"
+          }
+        ]
+      },
+      "by": "阿鲸的 AI 助手",
+      "at": "2026-11-22T16:20:00+08:00"
+    }
+  ]
+}

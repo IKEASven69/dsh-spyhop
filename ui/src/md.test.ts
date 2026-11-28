@@ -1,0 +1,123 @@
+/** md.ts 纯函数层（markdown 解析 / 外链判定 / 图片基址解析）的单元测试。
+ *  DOMPurify 清洗与 DOM 加固是真浏览器行为（node 无 window，DOMPurify.sanitize 不可用——
+ *  实测直呼抛 TypeError），按现有测试架构分层走 tools/ui_smoke.py 真链路断言：
+ *  三类恶意样例（<script>、<img onerror>、[x](javascript:…)）全剥在 smoke 里断言。 */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  FORBIDDEN_TAGS, IMG_EXT_ROLE, IMG_EXT_TEXT, IMG_MISS_ROLE, isExternalImageSrc, isExternalUrl,
+  mdToHtml, MDOC_CLASS, resolveImageSrc,
+} from './md.ts';
+
+test('mdToHtml：标题 h1-h6 与段落真成块级元素', () => {
+  const html = mdToHtml('# 一\n\n## 二\n\n### 三\n\n#### 四\n\n##### 五\n\n###### 六\n\n正文段落。');
+  assert.match(html, /<h1>一<\/h1>/);
+  assert.match(html, /<h2>二<\/h2>/);
+  assert.match(html, /<h3>三<\/h3>/);
+  assert.match(html, /<h4>四<\/h4>/);
+  assert.match(html, /<h5>五<\/h5>/);
+  assert.match(html, /<h6>六<\/h6>/);
+  assert.match(html, /<p>正文段落。<\/p>/);
+});
+
+test('mdToHtml：有序/无序嵌套列表', () => {
+  const html = mdToHtml('- 一\n- 二\n  - 嵌套\n\n1. 甲\n2. 乙');
+  assert.match(html, /<li>二\s*<ul>\s*<li>嵌套<\/li>\s*<\/ul>\s*<\/li>/);
+  assert.match(html, /<ol>\s*<li>甲<\/li>\s*<li>乙<\/li>\s*<\/ol>/);
+});
+
+test('mdToHtml：表格（GFM）', () => {
+  const html = mdToHtml('| 场景 | 处置 |\n| --- | --- |\n| 断链 | 重建 |');
+  assert.match(html, /<table>[\s\S]*<th>场景<\/th>[\s\S]*<td>断链<\/td>[\s\S]*<\/table>/);
+});
+
+test('mdToHtml：行内代码 + 围栏代码块', () => {
+  const html = mdToHtml('用 `npm run` 启动。\n\n```js\nconst x = 1;\n```\n');
+  assert.match(html, /<code>npm run<\/code>/);
+  assert.match(html, /<pre><code class="language-js">const x = 1;\n<\/code><\/pre>/);
+});
+
+test('mdToHtml：引用 / 加粗斜体删除线 / 链接 / 水平线', () => {
+  const html = mdToHtml('> 引用一句\n\n**粗** *斜* ~~删~~\n\n[站外](https://a.com)\n\n---\n');
+  assert.match(html, /<blockquote>[\s\S]*引用一句/);
+  assert.match(html, /<strong>粗<\/strong>/);
+  assert.match(html, /<em>斜<\/em>/);
+  assert.match(html, /<del>删<\/del>/);
+  assert.match(html, /<a href="https:\/\/a\.com">站外<\/a>/);
+  assert.match(html, /<hr>/);
+});
+
+test('mdToHtml：原始 HTML 原样透传——证明清洗必须发生在 DOMPurify 层（安全边界注释的实测依据）', () => {
+  const html = mdToHtml('<script>alert(1)</script>\n\n<img src=x onerror="alert(2)">\n\n[恶](javascript:alert(3))');
+  assert.ok(html.includes('<script>alert(1)</script>'), 'marked 不做清洗，script 标签透传（smoke 断言 DOMPurify 剥除）');
+  assert.ok(html.includes('onerror="alert(2)"'), 'onerror 属性透传');
+  assert.ok(html.includes('href="javascript:alert(3)"'), 'javascript: 链接透传');
+});
+
+test('isExternalUrl：http/https 才算外链', () => {
+  assert.equal(isExternalUrl('https://a.com/x'), true);
+  assert.equal(isExternalUrl('http://a.com'), true);
+  assert.equal(isExternalUrl('HTTPS://A.COM'), true);
+  assert.equal(isExternalUrl('./same-dir.md'), false);
+  assert.equal(isExternalUrl('/root.md'), false);
+  assert.equal(isExternalUrl('#anchor'), false);
+  assert.equal(isExternalUrl('javascript:alert(1)'), false);
+  assert.equal(isExternalUrl('mailto:a@b.c'), false);
+});
+
+test('resolveImageSrc：绝对地址原样返回', () => {
+  assert.equal(resolveImageSrc('https://a.com/x.png', 'docs/adr/001.md'), 'https://a.com/x.png');
+  assert.equal(resolveImageSrc('http://a.com/x.png', 'docs/adr/001.md'), 'http://a.com/x.png');
+  assert.equal(resolveImageSrc('data:image/png;base64,AAAA', 'docs/adr/001.md'), 'data:image/png;base64,AAAA');
+  assert.equal(resolveImageSrc('blob:abc', 'docs/adr/001.md'), 'blob:abc');
+});
+
+test('resolveImageSrc：相对地址按文档来源目录解析（./ ../ 折叠、根路径、反斜杠）', () => {
+  assert.equal(resolveImageSrc('img/flow.png', 'docs/adr/001-junction.md'), 'docs/adr/img/flow.png');
+  assert.equal(resolveImageSrc('./img/flow.png', 'docs/adr/001-junction.md'), 'docs/adr/img/flow.png');
+  assert.equal(resolveImageSrc('../shared/logo.png', 'docs/adr/001-junction.md'), 'docs/shared/logo.png');
+  assert.equal(resolveImageSrc('../../lib/a.png', 'docs/adr/001-junction.md'), 'lib/a.png');
+  // 越界 .. 截断在项目根，不抛不剩 ..
+  assert.equal(resolveImageSrc('../../../outside.png', 'docs/adr/001.md'), 'outside.png');
+  // 根路径按项目根解析；Windows 反斜杠路径按 posix 归一
+  assert.equal(resolveImageSrc('/img/flow.png', 'docs/adr/001.md'), 'img/flow.png');
+  assert.equal(resolveImageSrc('img\\flow.png', 'docs\\adr\\001.md'), 'docs/adr/img/flow.png');
+});
+
+test('resolveImageSrc：无 docPath（坑库/记忆条目）原样返回', () => {
+  assert.equal(resolveImageSrc('img/flow.png', null), 'img/flow.png');
+  assert.equal(resolveImageSrc('img/flow.png', ''), 'img/flow.png');
+  assert.equal(resolveImageSrc('', 'docs/adr/001.md'), '');
+});
+
+test('安全口径钉死：禁清洗名单含 script/iframe 等高危标签，容器/占位 role 常量不漂移', () => {
+  for (const tag of ['script', 'iframe', 'object', 'embed', 'form', 'base']) {
+    assert.ok(FORBIDDEN_TAGS.includes(tag), `FORBIDDEN_TAGS 缺 ${tag}`);
+  }
+  assert.equal(MDOC_CLASS, 'am-mdoc');
+  assert.equal(IMG_MISS_ROLE, 'mdoc-imgmiss');
+});
+
+test('isExternalImageSrc（P10 ① 外链图隐私防线）：http(s) 外域为真，同域/相对/data:/blob: 为假', () => {
+  const origin = 'http://127.0.0.1:5173';
+  // 外域（协议或主机或端口任一不同）→ 真：默认占位点击加载
+  assert.equal(isExternalImageSrc('https://tracker.example.com/pixel.png', origin), true);
+  assert.equal(isExternalImageSrc('http://tracker.example.com/p.png', origin), true);
+  assert.equal(isExternalImageSrc('https://127.0.0.1:5173/x.png', origin), true, 'https 与 http 不同 origin 是外域');
+  assert.equal(isExternalImageSrc('http://127.0.0.1:9999/x.png', origin), true, '端口不同是外域');
+  // 同域绝对地址 → 假：不受影响
+  assert.equal(isExternalImageSrc('http://127.0.0.1:5173/docs/ok.png', origin), false, '同域绝对地址不动');
+  // 相对路径 / 内嵌 → 假：不受影响
+  assert.equal(isExternalImageSrc('docs/ok-img.png', origin), false);
+  assert.equal(isExternalImageSrc('/index.html', origin), false);
+  assert.equal(isExternalImageSrc('data:image/png;base64,AAAA', origin), false);
+  assert.equal(isExternalImageSrc('blob:abc', origin), false);
+  assert.equal(isExternalImageSrc('', origin), false);
+  // 无 pageOrigin（离线渲染无从比对同域）→ 按外域收紧（隐私优先）
+  assert.equal(isExternalImageSrc('https://a.com/x.png', null), true);
+});
+
+test('外链图占位常量钉死（P10 ①）：role 与逐字文案不漂移', () => {
+  assert.equal(IMG_EXT_ROLE, 'mdoc-imgext');
+  assert.equal(IMG_EXT_TEXT, '外部图片，点击加载');
+});

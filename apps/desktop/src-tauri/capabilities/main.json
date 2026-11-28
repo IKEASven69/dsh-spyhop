@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-capabilities",
+  "description": "主窗能力白名单：ui 工具条「打开项目」在桌面壳里调 tauri-plugin-dialog 前端 API（dialog.open 选文件夹）——启动链路的对话框是 Rust 侧直调不经 IPC，这条 capability 只为按钮链路的 invoke 授权（F8 门面批第二项，两轨齐平）。",
+  "windows": ["main"],
+  "permissions": ["dialog:default"]
+}

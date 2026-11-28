@@ -1,0 +1,57 @@
+[package]
+# crate 名 archmap-desktop 是内部代号（0.2.0 随独立成仓处理，PLAN §10 改名拍板）；用户可见的
+# exe 名由下面的 [[bin]] 显式定为 Spyhop（tauri.conf.json 的 productName 只管安装包/元数据，
+# 裸构建产物名来自 cargo bin 名——tools/build_desktop.py 注释同款结论）。
+name = "archmap-desktop"
+# 本 crate 位于 workspace 根目录（core/）之外，cargo 向上查找不到根清单，须显式指回。
+workspace = "../../../core"
+version.workspace = true
+edition.workspace = true
+description = "Spyhop（鲸瞰工作台）独立版壳（Tauri 2）"
+
+[[bin]]
+name = "Spyhop"
+path = "src/main.rs"
+
+[lib]
+name = "archmap_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# release 构建必须启用（dsh-notch Cargo.toml:7-9 同款教训）：把 frontendDist 嵌进二进制，
+# 漏了连 release 也去加载 devUrl。构建一律 `cargo tauri build --features custom-protocol`。
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+# 自动更新（P8 桌面批拍板翻案=必做）：检查走插件 Updater API（minisign 验签在 install 侧由
+# 插件做），便携版原子替换的验签直接用同一把公钥走 minisign-verify（与插件 verify_signature
+# 同算法：pubkey/签名都是 base64 包着的 minisign 文本）。钉版：2.10.1 的注册面是
+# Builder::new().build()（无 init() 导出），行为以本仓实读为准。
+tauri-plugin-updater = "=2.10.1"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+# 壳侧 HTTP 客户端（内核代理）：复用 keep-alive 连接 + 进程内缓存 kernel_url（PLAN D10，
+# 不学 AnyFind 每请求重读配置）。阻塞式 API 配合 spawn_blocking，AnyFind 同款。
+ureq = { version = "2", features = ["json"] }
+# LLM 直连（P8 拍板走 reqwest）：blocking API 放 spawn_blocking，与内核代理同纪律。
+reqwest = { version = "0.12", features = ["blocking", "json"] }
+# 便携版更新验签（latest.json 的 base64 签名 → minisign verify）。
+minisign-verify = "0.2"
+base64 = "0.22"
+# updater endpoints 的 URL 类型（tauri-plugin-updater 同款 url 2）。
+url = "2"
+# 复用内核的数据目录解析（ARCHMAP_HOME 语义唯一权威在 archmapd，壳不另写一份）。
+archmapd = { path = "../../../core/archmapd" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[target."cfg(windows)".dependencies]
+sysinfo = "0.30"
+# CreateMutexW 的签名引用 SECURITY_ATTRIBUTES，须带 Win32_Security feature。
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading"] }

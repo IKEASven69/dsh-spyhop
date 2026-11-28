@@ -1,0 +1,48 @@
+# Rust / Cargo
+target/
+
+# 引擎扫描缓存（K8，PLAN §10-3 拍板：ARCHMAP_CACHE_HOME 缺省即此目录，不属于任何用户仓）
+.cache/
+
+# Node
+node_modules/
+
+# 构建产物
+dist/
+out/
+
+# 日志
+*.log
+
+# Tauri / WebView2 用户数据目录
+.wvdata*/
+EBWebView/
+
+# 临时目录与临时文件
+.tmp*/
+*.tmp
+
+# 系统
+Thumbs.db
+
+# tauri-build 生成物
+apps/desktop/src-tauri/gen/
+
+# npm pack 发布物（发布留用户终端，tgz 不入库；防陈旧包滞留工作区）
+apps/dsh-plugin/*.tgz
+
+# 更新签名私钥（P8 自动更新：tools/gen_update_keys.py 生成，路径打印给用户保管，绝不入库；
+# 公钥不在文件里——tauri.conf.json plugins.updater.pubkey 内联为唯一入库形态，
+# P10 ② 清死行：原 !*.key.pub 反例外两头不生效——.update-keys/ 整目录排除后子文件无法
+# 反包含，仓外 *.key.pub 又从未被 *.key 排除过（后者只匹配 .key 结尾），故删）
+.update-keys/
+*.key
+
+# Release 管线产物（P8：tools/build_release.py 输出，含安装包/便携包/latest.json/签名）
+dist-release/
+
+# NSIS 打包资源暂存（build_release.py 把 archmapd.exe 与 demo 种子仓拷进来供 tauri bundle）
+apps/desktop/src-tauri/resources/
+
+# Python 字节码
+__pycache__/

@@ -1,0 +1,61 @@
+{
+  "name": "dsh-spyhop",
+  "version": "0.2.0",
+  "description": "archmap（鲸瞰工作台）dsh 插件：全页画布挂进 dsh web，经 host 半同源代理访问本机 archmap 内核",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IKEASven69/dsh-spyhop.git"
+  },
+  "homepage": "https://github.com/IKEASven69/dsh-spyhop#readme",
+  "bugs": {
+    "url": "https://github.com/IKEASven69/dsh-spyhop/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "vendor/",
+    "web/",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "selftest": "node test/selftest.mjs",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-agent-default-model": "*",
+    "@deepseek-ai/dsh-llm": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-agent-default-model": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-agent-default-model": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.2",
+    "@types/node": "^24.19.2",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

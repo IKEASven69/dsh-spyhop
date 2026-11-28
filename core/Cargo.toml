@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["archmap-core", "archmapd", "../apps/desktop/src-tauri"]
+# 日常 cargo test / cargo check 只编内核两个 crate；tauri 壳用 --workspace 显式纳入
+# （D8 验证点：cargo check --workspace）。
+default-members = ["archmap-core", "archmapd"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+
+# tree-sitter 的 C 解析器在 debug 构建下未优化（whale-scout 33 文件 parse 471ms、
+# hippo 274 文件 parse 803ms 实测）；单独提优化级，dev/test 与 debug 构建的计时才不失真。
+[profile.dev.package.tree-sitter]
+opt-level = 3
+[profile.dev.package.tree-sitter-javascript]
+opt-level = 3
+[profile.dev.package.tree-sitter-typescript]
+opt-level = 3
+[profile.dev.package.tree-sitter-rust]
+opt-level = 3
+
+[workspace.dependencies]
+archmap-core = { path = "archmap-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tempfile = "3"

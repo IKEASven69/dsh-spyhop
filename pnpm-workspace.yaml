@@ -1,0 +1,8 @@
+# pnpm 11 构建脚本审批映射（BASELINE 附4：onlyBuiltDependencies 已移除，用 allowBuilds）。
+# 目前依赖里只有 esbuild 带 postinstall；其余依赖选型避开必须跑 install 脚本的包。
+allowBuilds:
+  esbuild: true
+
+packages:
+  - ui
+  - apps/dsh-plugin

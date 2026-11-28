@@ -1,0 +1,13 @@
+[package]
+name = "archmapd"
+version.workspace = true
+edition.workspace = true
+description = "archmap 内核守护：loopback HTTP"
+
+[dependencies]
+archmap-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

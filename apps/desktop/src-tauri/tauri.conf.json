@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Spyhop",
+  "version": "0.2.0",
+  "identifier": "app.archmap.desktop",
+  "build": {
+    "frontendDist": "../../../ui/dist/web",
+    "beforeBuildCommand": "pnpm -C ../../ui run build:web"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "createUpdaterArtifacts": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ0RTFFMzUwRUQ3OERENwpSV1RYamRjT05SNU9CR1BhOG5NQ3NteUROVTZIREdaRVNhaGEzSzZFaWRFbmV5ZTdKREluekMrcAo=",
+      "endpoints": [
+        "https://github.com/your-org/archmap/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

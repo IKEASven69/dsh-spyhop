@@ -1,0 +1,21 @@
+{
+  "version": 0,
+  "positions": {
+    "feature:F1": { "x": 40, "y": 160 },
+    "feature:F2": { "x": 360, "y": 40 },
+    "feature:F3": { "x": 680, "y": 40 },
+    "feature:F4": { "x": 1000, "y": 160 },
+    "feature:F5": { "x": 360, "y": 300 },
+    "feature:F6": { "x": 680, "y": 300 },
+    "dir:src": { "x": 40, "y": 400 },
+    "file:src/app.ts": { "x": 40, "y": 480 },
+    "file:src/editor.ts": { "x": 160, "y": 480 },
+    "file:src/store.ts": { "x": 280, "y": 480 },
+    "file:src/search.ts": { "x": 400, "y": 480 },
+    "file:src/export.ts": { "x": 520, "y": 480 },
+    "file:src/sync.ts": { "x": 640, "y": 480 },
+    "file:src/tags.ts": { "x": 760, "y": 480 },
+    "file:src/trash.ts": { "x": 880, "y": 480 }
+  },
+  "camera": { "x": 0, "y": 0, "z": 1 }
+}

@@ -1,0 +1,104 @@
+{
+  "version": 0,
+  "features": [
+    {
+      "id": "F1",
+      "name": "编辑器与存储",
+      "note": "文档模型 + 就地编辑 + 自动保存，store 是唯一写 localStorage 的地方",
+      "files": [
+        "src/app.ts",
+        "src/editor.ts",
+        "src/store.ts"
+      ],
+      "check": "node --test src/editor.test.ts",
+      "owner": "阿鲸",
+      "acceptance": [
+        {
+          "id": "A1",
+          "text": "新建笔记输入后约一秒自动落盘，重开页面内容还在",
+          "source": "docs/guide/getting-started.md#自动保存",
+          "level": "scenario"
+        },
+        {
+          "id": "A2",
+          "text": "编辑器防抖窗口内连续输入只落盘一次，切换文档前 flush 不丢字",
+          "source": "docs/specs/search.md#验收口径",
+          "check": "node --test src/editor.test.ts",
+          "level": "unit"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "name": "全文搜索",
+      "note": "词项倒排索引，中文按字英文按词，命中带片段高亮",
+      "files": [
+        "src/search.ts"
+      ],
+      "check": "node --test src/search.test.ts",
+      "acceptance": [
+        {
+          "id": "A1",
+          "text": "输入「鲸鱼」能看到含该词的笔记且命中处高亮",
+          "source": "docs/specs/search.md#验收口径",
+          "level": "scenario"
+        },
+        {
+          "id": "A2",
+          "text": "空查询返回空表且不报错；多关键词 AND 命中",
+          "source": "docs/specs/search.md#边界",
+          "check": "node --test src/search.test.ts",
+          "level": "unit"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "name": "导出",
+      "note": "单篇导出 Markdown（front-matter 带标签）与 HTML（统一转义）",
+      "files": [
+        "src/export.ts"
+      ],
+      "acceptance": [
+        {
+          "id": "A1",
+          "text": "导出的 HTML 无未转义的 < > &，Markdown front-matter 字段完整",
+          "source": "docs/runbook/release-checklist.md#发布检查清单",
+          "level": "scenario"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "name": "同步",
+      "note": "双向同步按 updatedAt 收敛、本地优先；删除以墓碑落地为软删",
+      "files": [
+        "src/sync.ts"
+      ],
+      "acceptance": [
+        {
+          "id": "A1",
+          "text": "两端各改一篇后同步，更新时间新的一边内容胜出且计数如实",
+          "source": "docs/adr/001-local-first-sync.md#决策",
+          "level": "scenario"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "name": "标签",
+      "note": "正文 #标签 提取、别名归一与按标签聚合",
+      "files": [
+        "src/tags.ts"
+      ]
+    },
+    {
+      "id": "F6",
+      "name": "回收站",
+      "note": "删除先软删可恢复，彻底清空是显式第二动作",
+      "files": [
+        "src/trash.ts"
+      ]
+    }
+  ]
+}
