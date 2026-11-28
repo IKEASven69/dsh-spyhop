@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  FORBIDDEN_TAGS, IMG_EXT_ROLE, IMG_EXT_TEXT, IMG_MISS_ROLE, isExternalImageSrc, isExternalUrl,
-  mdToHtml, MDOC_CLASS, resolveImageSrc,
+  FORBIDDEN_TAGS, IMG_EXT_ROLE, IMG_EXT_TEXT, IMG_MISS_ROLE, LOAD_ATTRS, PAINT_ATTRS, externalUrlOf,
+  isExternalImageSrc, isExternalUrl, mdToHtml, MDOC_CLASS, resolveImageSrc, srcsetHasExternal,
 } from './md.ts';
 
 test('mdToHtml：标题 h1-h6 与段落真成块级元素', () => {
@@ -120,4 +120,89 @@ test('isExternalImageSrc（P10 ① 外链图隐私防线）：http(s) 外域为�
 test('外链图占位常量钉死（P10 ①）：role 与逐字文案不漂移', () => {
   assert.equal(IMG_EXT_ROLE, 'mdoc-imgext');
   assert.equal(IMG_EXT_TEXT, '外部图片，点击加载');
+});
+
+test('externalUrlOf（P10 ① 补强·URL 解析器口径）：浏览器会归一成外域地址的写法全部判外域，返回归一后的地址', () => {
+  const base = 'http://127.0.0.1:5173';
+  // 宽松斜杠 / 零斜杠：浏览器照样按 https://tracker.example/… 加载（字符串正则认不出）
+  assert.equal(externalUrlOf('https:/tracker.example/p.png', base), 'https://tracker.example/p.png');
+  assert.equal(externalUrlOf('https:tracker.example/p.png', base), 'https://tracker.example/p.png');
+  assert.equal(externalUrlOf('HTTPS:/tracker.example/p.png', base), 'https://tracker.example/p.png', '协议大小写不影响');
+  // 协议相对 / 反斜杠变体：按页面协议补全到另一个主机
+  assert.equal(externalUrlOf('//tracker.example/p.png', base), 'http://tracker.example/p.png');
+  assert.equal(externalUrlOf('/\\tracker.example/p.png', base), 'http://tracker.example/p.png');
+  assert.equal(externalUrlOf('\\\\tracker.example\\p.png', base), 'http://tracker.example/p.png');
+  assert.equal(externalUrlOf('\\/tracker.example/p.png', base), 'http://tracker.example/p.png');
+  // 前导空白 / 夹控制字符：URL 解析器先剥再解析
+  assert.equal(externalUrlOf(' https://tracker.example/p.png', base), 'https://tracker.example/p.png');
+  assert.equal(externalUrlOf('ht\ntps://tracker.example/p.png', base), 'https://tracker.example/p.png');
+  assert.equal(externalUrlOf('https:\r\n//tracker.example/p.png', base), 'https://tracker.example/p.png');
+  // 常规外域照旧
+  assert.equal(externalUrlOf('https://tracker.example:8443/p.png', base), 'https://tracker.example:8443/p.png');
+  assert.equal(externalUrlOf('http://127.0.0.1:9999/p.png', base), 'http://127.0.0.1:9999/p.png', '同主机不同端口是外域');
+});
+
+test('externalUrlOf：同域绝对地址、相对路径、协议相对的同域写法、非 http(s) 一律 null（不受影响）', () => {
+  const base = 'http://127.0.0.1:5173';
+  assert.equal(externalUrlOf('http://127.0.0.1:5173/docs/ok.png', base), null, '同域绝对地址不动');
+  assert.equal(externalUrlOf('//127.0.0.1:5173/docs/ok.png', base), null, '协议相对的同域写法不动');
+  assert.equal(externalUrlOf('docs/ok-img.png', base), null);
+  assert.equal(externalUrlOf('./a.png', base), null);
+  assert.equal(externalUrlOf('/index.html', base), null);
+  assert.equal(externalUrlOf('#a', base), null);
+  assert.equal(externalUrlOf('?q=1', base), null);
+  assert.equal(externalUrlOf('data:image/png;base64,AAAA', base), null);
+  assert.equal(externalUrlOf('blob:abc', base), null);
+  assert.equal(externalUrlOf('file:///D:/x.png', base), null, '非 http(s) 协议不属外域图片线');
+  assert.equal(externalUrlOf('mailto:a@b.c', base), null);
+  assert.equal(externalUrlOf('javascript:alert(1)', base), null);
+  assert.equal(externalUrlOf('', base), null);
+});
+
+test('externalUrlOf：无基址与解析失败的收紧口径（隐私优先）', () => {
+  // 无 pageBase（离线渲染无从比对同域）：只有绝对 http(s) 与协议相对写法算外域，相对路径不算
+  assert.equal(externalUrlOf('https://a.com/x.png', null), 'https://a.com/x.png');
+  assert.equal(externalUrlOf('//a.com/x.png', null), '//a.com/x.png');
+  assert.equal(externalUrlOf('docs/ok.png', null), null);
+  assert.equal(externalUrlOf('data:image/png;base64,AAAA', null), null);
+  assert.equal(externalUrlOf('', null), null);
+  // 非法地址：文本上点名了外域的按外域收紧，其余（浏览器也加载不了）不算
+  assert.equal(externalUrlOf('https://[', 'http://127.0.0.1:5173'), 'https://[');
+  assert.equal(externalUrlOf('ht!tp://x', 'http://127.0.0.1:5173'), null);
+  // 基址本身非法（如 file:// 页面的 origin 字符串 "null"）→ 当作无基址
+  assert.equal(externalUrlOf('ok.png', 'null'), null);
+  assert.equal(externalUrlOf('https://a.com/x.png', 'null'), 'https://a.com/x.png');
+});
+
+test('isExternalImageSrc 随口径升级（既有断言不动，只加）：宽松/协议相对/控制字符写法为真，同域协议相对为假', () => {
+  const origin = 'http://127.0.0.1:5173';
+  assert.equal(isExternalImageSrc('https:/tracker.example/p.png', origin), true, '单斜杠');
+  assert.equal(isExternalImageSrc('https:tracker.example/p.png', origin), true, '零斜杠');
+  assert.equal(isExternalImageSrc('//tracker.example/p.png', origin), true, '协议相对');
+  assert.equal(isExternalImageSrc('/\\tracker.example/p.png', origin), true, '反斜杠');
+  assert.equal(isExternalImageSrc('ht\ntps://tracker.example/p.png', origin), true, '夹换行');
+  assert.equal(isExternalImageSrc('//127.0.0.1:5173/x.png', origin), false, '协议相对的同域写法不动');
+});
+
+test('srcsetHasExternal（P10 ① 补强）：候选集含外域候选为真（标准/宽松/协议相对），内嵌与相对候选为假', () => {
+  const base = 'http://127.0.0.1:5173';
+  assert.equal(srcsetHasExternal('https://tracker.example/a.png 1x', base), true);
+  assert.equal(srcsetHasExternal('ok.png 1x, https:/tracker.example/b.png 2x', base), true, '宽松写法候选');
+  assert.equal(srcsetHasExternal('ok.png 1x, //tracker.example/c.png 2x', base), true, '协议相对候选');
+  // srcset 候选先按空白切分再取地址：夹换行/制表的「地址」浏览器切完只剩 ht，认不出、不会加载——不算外域
+  assert.equal(srcsetHasExternal('ok.png 1x, ht\ntps://tracker.example/d.png 2x', base), false, '夹换行的候选浏览器自己认不出');
+  assert.equal(srcsetHasExternal('ok.png 1x,  https:/tracker.example/e.png 2x', base), true, '候选前导空白照样是外域');
+  assert.equal(srcsetHasExternal('ok.png 1x, data:image/png;base64,AAAA 2x', base), false, '内嵌候选的逗号分段不误判');
+  assert.equal(srcsetHasExternal('ok.png 1x, //127.0.0.1:5173/b.png 2x', base), false, '同域候选不动');
+  assert.equal(srcsetHasExternal('ok.png', base), false);
+  assert.equal(srcsetHasExternal('', base), false);
+});
+
+test('取数属性名单不缩水（清洗钩子逐个核对外域的属性，P10 ① 补强）', () => {
+  for (const a of ['src', 'srcset', 'poster', 'background', 'href', 'xlink:href']) {
+    assert.ok(LOAD_ATTRS.includes(a), `LOAD_ATTRS 缺 ${a}`);
+  }
+  for (const a of ['fill', 'stroke', 'marker-start', 'marker-mid', 'marker-end', 'clip-path', 'mask', 'filter']) {
+    assert.ok(PAINT_ATTRS.includes(a), `PAINT_ATTRS 缺 ${a}`);
+  }
 });

@@ -420,7 +420,7 @@ export interface ReviewRequest {
   content: ReviewContent;
 }
 
-export type ReviewRoute = (req: ReviewRequest, opts: { signal: AbortSignal }) => Promise<ReviewOutcome>;
+export type ReviewRoute = (req: ReviewRequest, opts?: { signal?: AbortSignal }) => Promise<ReviewOutcome>;
 
 declare global {
   interface Window {
@@ -463,7 +463,7 @@ export function pluginReviewRoute(): ReviewRoute {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ project: req.project, task: req.task, content: req.content }),
-        signal: opts.signal,
+        signal: opts?.signal,
       });
     } catch (e) {
       if (e instanceof Error && e.name === 'AbortError') throw e;

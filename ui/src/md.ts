@@ -21,6 +21,14 @@
  * 相对路径、data:/blob: 内嵌图不受影响照旧渲染。外域 srcset（raw HTML 才可能出现，marked 图片
  * 语法不含）同场摘除不发请求（防信标，不建占位——如实边界）。
  *
+ * 补强（P10 ① 复核，2026-11-28；真浏览器探针实测后收口）：①外域判定改 URL 解析器口径
+ * （externalUrlOf：以页面基址解析，与浏览器加载它时同一套规则）——单斜杠 `https:/host`、零斜杠
+ * `https:host`、协议相对 `//host`、反斜杠 `/\host`、夹控制字符 `ht\ntps://` 等写法浏览器都会归一成
+ * 同一个外域地址，字符串正则认不出、解析器认得出。②非 img 载体同场设防：video/audio/source/track/
+ * input[type=image] 的 src、video poster、table background、SVG image/feImage 等的 href、style 里的
+ * url()、img/source 的 srcset 候选——解析到外域 http(s) 的一律在清洗钩子摘除，不建占位、零请求
+ * （如实边界：「点击加载」占位只对 img src 建）。
+ *
  * 测试分层（现有架构：纯函数层 node --test / 浏览器层 ui_smoke 真链路）：
  *   - 本模块纯函数（mdToHtml 解析、isExternalUrl、resolveImageSrc）→ md.test.ts 直测；
  *   - DOMPurify 清洗与 DOM 加固是真浏览器行为（DOMPurify 无 window 时 sanitize 不可用，
@@ -46,6 +54,18 @@ export const IMG_EXT_TEXT = '外部图片，点击加载';
 /** 外域 img 原地址的暂存属性名（清洗阶段摘 src 放这里，点击加载时取回）。 */
 const EXT_SRC_ATTR = 'data-md-extsrc';
 
+/** 会触发子资源加载的属性（清洗钩子逐个核对外域；a/area 的 href 是链接不取资源，链接照旧保留）。 */
+export const LOAD_ATTRS = ['src', 'srcset', 'imagesrcset', 'poster', 'background', 'href', 'xlink:href'];
+
+/** srcset 候选集属性（逗号分段、每段首 token 是地址，带描述符）。 */
+const SRCSET_ATTRS = ['srcset', 'imagesrcset'];
+
+/** SVG 取图属性（值是 CSS 画值/引用：fill="url(…)" 等，外域引用同样发请求）。 */
+export const PAINT_ATTRS = ['fill', 'stroke', 'marker-start', 'marker-mid', 'marker-end', 'clip-path', 'mask', 'filter'];
+
+/** 文本上点名外域的写法（URL 解析失败时的收紧判定）：http(s) 绝对地址或协议相对/反斜杠开头。 */
+const EXT_TEXT_RE = /^(?:https?:|[/\\]{2})/i;
+
 marked.setOptions({ gfm: true, breaks: false });
 
 /**
@@ -69,19 +89,100 @@ export function sanitizeMarkdownHtml(html: string): string {
 // 一旦带外域 src 的 img 进活文档，浏览器立刻发请求（跟踪图就在这一瞬泄露），必须在解析
 // 产物上摘除，渲染层才能安全地建「点击加载」占位。钩子跑在 DOMPurify 内部惰性文档上
 // （无浏览上下文不发请求），摘除发生在 innerHTML 之前，链条对「渲染零外域请求」成立；
-// ui_smoke 用请求计数在真浏览器实证。外域 srcset（raw HTML 才有）同场摘除防信标。
+// ui_smoke 用请求计数在真浏览器实证。
+// 补强（2026-11-28 复核）：判定换 URL 解析器口径（externalUrlOf），其余取数属性（LOAD_ATTRS）
+// 解析到外域一律摘除防信标——非 img 载体不建占位；a/area 的 href 是链接不取资源，照旧保留
+// （外链 target/rel 加固在渲染层 hardenMarkdownBox）。
 if (typeof window !== 'undefined') {
   DOMPurify.addHook('afterSanitizeAttributes', (node: Element) => {
-    if (node.tagName === 'IMG') {
-      const src = node.getAttribute('src') ?? '';
-      if (isExternalImageSrc(src, location.origin)) {
-        node.setAttribute(EXT_SRC_ATTR, src);
-        node.removeAttribute('src');
-      }
+    const tag = node.nodeName.toUpperCase();
+    const base = pageBase();
+    for (const name of node.getAttributeNames()) {
+      if (name === EXT_SRC_ATTR || name === 'style' || !LOAD_ATTRS.includes(name)) continue;
+      if ((tag === 'A' || tag === 'AREA') && (name === 'href' || name === 'xlink:href')) continue;
+      const value = node.getAttribute(name) ?? '';
+      const ext = SRCSET_ATTRS.includes(name) ? srcsetHasExternal(value, base) : externalUrlOf(value, base) !== null;
+      if (!ext) continue;
+      node.removeAttribute(name);
+      if (tag === 'IMG' && name === 'src') node.setAttribute(EXT_SRC_ATTR, value); // 占位流程由渲染层接手
     }
-    const srcset = node.getAttribute('srcset') ?? '';
-    if (/https?:\/\//i.test(srcset)) node.removeAttribute('srcset');
+    const css = node.getAttribute('style');
+    if (css !== null && styleHasExternal(css, node, base)) node.removeAttribute('style');
+    for (const name of node.getAttributeNames()) {
+      if (!PAINT_ATTRS.includes(name)) continue;
+      if (paintHasExternal(name, node.getAttribute(name) ?? '', node, base)) node.removeAttribute(name);
+    }
   });
+}
+
+/** 页面基址（外域判定的解析基点=浏览器加载相对地址用的同一个基址；取不到按无基址收紧）。 */
+function pageBase(): string | null {
+  try {
+    return document.baseURI || location.href || null;
+  } catch {
+    return null;
+  }
+}
+
+/** 外域地址判定（P10 ① 隐私防线的纯判定，URL 解析器口径）：`raw` 以 `pageBase` 为基址解析——与浏览器
+ *  加载它时同一套规则（宽松斜杠 https:/host、零斜杠 https:host、协议相对 //host、反斜杠 /\host、夹
+ *  控制字符 ht\ntps:// 都归一成同一个绝对地址）。解析成 http(s) 且 origin 与页面不同 → 返回浏览器
+ *  实际会请求的绝对地址；同域绝对地址、相对路径、协议相对的同域写法、data:/blob: 等非 http(s) → null
+ *  （不受影响）。解析失败：文本上点名了外域 http(s) 或协议相对写法的按外域收紧（隐私优先），其余
+ *  浏览器也加载不了、不算。无 pageBase（离线渲染无从比对同域）时只有绝对 http(s) 与协议相对写法算
+ *  外域。纯函数（node --test 直测）。 */
+export function externalUrlOf(raw: string, pageBase: string | null): string | null {
+  if (!raw) return null;
+  let base: URL | null = null;
+  if (pageBase) {
+    try {
+      base = new URL(pageBase);
+    } catch {
+      base = null;
+    }
+  }
+  try {
+    const u = base ? new URL(raw, base) : new URL(raw.trim());
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    return base && u.origin === base.origin ? null : u.href;
+  } catch {
+    return EXT_TEXT_RE.test(raw.replace(/[\u0000-\u0020]/g, '')) ? raw : null;
+  }
+}
+
+/** srcset 候选集里只要有外域候选就为真（逐段取首 token 判定）。内嵌 data: 候选带的逗号被分段后，
+ *  后半段是相对形态，不会误判成外域。纯函数（node --test 直测）。 */
+export function srcsetHasExternal(value: string, pageBase: string | null): boolean {
+  return value.split(',').some((piece) => externalUrlOf((piece.trim().split(/\s+/)[0] ?? ''), pageBase) !== null);
+}
+
+/** style 属性 / SVG 取图属性是否引用外域资源（浏览器层）：借 CSSOM 归一化——值喂给惰性文档里探针元素
+ *  的 style 再读回序列化结果，CSS 转义（\75 rl）、引号/空白变体、各取图属性（background / list-style /
+ *  border-image / mask / cursor / content / filter / fill…）全部归一成 url(…)，逐个 url() 判外域。
+ *  浏览器自己丢掉不认的声明，这里同样读不到——读不到就无从加载。 */
+function cssUrlRefsExternal(normalized: string, pageBase: string | null): boolean {
+  for (const m of normalized.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi)) {
+    if (externalUrlOf((m[1] ?? m[2] ?? m[3] ?? '').trim(), pageBase) !== null) return true;
+  }
+  return false;
+}
+
+function probeStyle(node: Element): CSSStyleDeclaration | null {
+  return (node.ownerDocument.createElement('span') as HTMLElement).style ?? null;
+}
+
+function styleHasExternal(css: string, node: Element, pageBase: string | null): boolean {
+  const decl = probeStyle(node);
+  if (!decl) return /url\s*\(|\\/i.test(css); // 无 CSSOM 可用：文本上像引用资源的按外域收紧
+  decl.cssText = css;
+  return cssUrlRefsExternal(decl.cssText, pageBase);
+}
+
+function paintHasExternal(prop: string, value: string, node: Element, pageBase: string | null): boolean {
+  const decl = probeStyle(node);
+  if (!decl) return /url\s*\(|\\/i.test(value);
+  decl.setProperty(prop, value);
+  return cssUrlRefsExternal(decl.cssText, pageBase);
 }
 
 /** 外链判定：http/https 才补 target/rel；站内相对、协议相对、锚点不补。 */
@@ -89,17 +190,12 @@ export function isExternalUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
 
-/** 外域图片判定（P10 ① 隐私防线的纯判定）：http(s) 绝对地址且 origin 与页面不同 → 默认占位
- *  点击才加载；同域绝对地址、相对路径、data:/blob: 都不是外域照常渲染。无 pageOrigin（离线
- *  渲染无从比对同域）时按外域收紧——隐私优先。纯函数（node --test 直测）。 */
+/** 外链图片判定（P10 ① 隐私防线的纯判定）：地址解析成外域 http(s) → 默认占位、点击才加载；同域
+ *  绝对地址、相对路径、协议相对的同域写法、data:/blob: 都不是外域照常渲染（口径=externalUrlOf 的
+ *  URL 解析器判定）。无 pageOrigin（离线渲染无从比对同域）时按外域收紧——隐私优先。
+ *  纯函数（node --test 直测）。 */
 export function isExternalImageSrc(src: string, pageOrigin: string | null): boolean {
-  if (!/^https?:\/\//i.test(src)) return false;
-  if (!pageOrigin) return true;
-  try {
-    return new URL(src).origin !== pageOrigin;
-  } catch {
-    return true;
-  }
+  return externalUrlOf(src, pageOrigin) !== null;
 }
 
 /** 相对图片地址按文档来源目录解析（md 引用的图片跟文档走）。

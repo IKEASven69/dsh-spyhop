@@ -534,7 +534,7 @@ function runInInject(ctx, names, fn) {
     };
     const fuse = setTimeout(() => {
       if (!started) {
-        settle(() => reject(new LlmUnavailable("service-missing", `ctx.inject([${names.join(",")}]) 未在 ${INJECT_FUSE_MS}ms 内落地（服务瞬态缺席？）`)));
+        settle(() => reject(new LlmUnavailable("service-missing", `宿主生成服务未在 ${INJECT_FUSE_MS}ms 内就绪（服务瞬态缺席）`)));
       }
     }, INJECT_FUSE_MS);
     fuse.unref?.();
@@ -556,16 +556,16 @@ function toUnavailable(e) {
   const code = e?.code;
   const failureCode = e?.failure?.code;
   if (name2 === "TimeoutError" || name2 === "AbortError") {
-    return new LlmUnavailable("timeout", `生成超时（AbortSignal）：${text}`);
+    return new LlmUnavailable("timeout", `生成超时：${text}`);
   }
   if (code === "NO_ADAPTER" || failureCode === "NO_ADAPTER" || text.includes("NO_ADAPTER")) {
-    return new LlmUnavailable("no-adapter", `宿主对该 provider 无注册适配器（NO_ADAPTER）：${text}`);
+    return new LlmUnavailable("no-adapter", `宿主未注册该模型的生成通道（NO_ADAPTER）：${text}`);
   }
   if (text.includes("INVALID_PREPARED_CALL")) {
-    return new LlmUnavailable("invalid-prepared-call", `stream 请求与 prepared.config 不一致被拒（INVALID_PREPARED_CALL）：${text}`);
+    return new LlmUnavailable("invalid-prepared-call", `生成请求被宿主校验拒绝（INVALID_PREPARED_CALL）：${text}`);
   }
   if (text.includes("ERR_MODULE_NOT_FOUND") || text.includes("Cannot find module") || text.includes("Failed to resolve import")) {
-    return new LlmUnavailable("import-failed", `@deepseek-ai/dsh-llm 惰性 import 解析失败（宿主树无包）：${text}`);
+    return new LlmUnavailable("import-failed", `宿主模型组件缺失（@deepseek-ai/dsh-llm 未随宿主安装）：${text}`);
   }
   return new LlmUnavailable("stream-failed", text);
 }
@@ -597,7 +597,8 @@ function resolveApiKey(apiKeyEnv, env, credentialsPath) {
   if (key === "") {
     try {
       const creds = readFileSync2(credentialsPath, "utf8");
-      const m = new RegExp(apiKeyEnv + `:\\s*['"]?([^'"\\s]+)`).exec(creds);
+      const esc = apiKeyEnv.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const m = new RegExp(esc + `:\\s*['"]?([^'"\\s]+)`).exec(creds);
       if (m) key = m[1];
     } catch {
     }
@@ -617,9 +618,9 @@ function peekDefaultRoute(ctx) {
       if (trimNonEmpty(sel.reasoningEffort)) route.reasoningEffort = sel.reasoningEffort;
       return { route };
     }
-    return { route: null, reason: "未配置默认模型（宿主默认模型服务缺席或未设置）" };
+    return { route: null, reason: "宿主未配置默认模型" };
   } catch (e) {
-    return { route: null, reason: `默认模型读取抛错：${msg(e)}` };
+    return { route: null, reason: "宿主默认模型读取失败（不影响宿主模型服务与其他通道）" };
   }
 }
 async function hostServiceComplete(ctx, llm, route, input, timeoutMs) {
@@ -649,7 +650,7 @@ async function hostServiceComplete(ctx, llm, route, input, timeoutMs) {
         failure = `${chunk.reason.kind}: ${JSON.stringify(chunk.reason.failure?.message ?? "")}`;
       }
     }
-    if (out === "" && failure !== null) throw new LlmUnavailable("stream-failed", `dsh llm 流失败 ${failure}`);
+    if (out === "" && failure !== null) throw new LlmUnavailable("stream-failed", `宿主生成流中断（${failure}）`);
     return out;
   });
 }
@@ -728,15 +729,22 @@ function resolveChain(ctx, duty, opts) {
       }
     }
   } catch (e) {
-    levels.push({ level: "direct", ok: false, reason: `settings 不可读（${opts.settingsPath ?? DSH_SETTINGS_PATH}）：${msg(e)}` });
+    console.error("[spyhop] llm 直连级：宿主设置读取失败", opts.settingsPath ?? DSH_SETTINGS_PATH, String(e));
+    levels.push({ level: "direct", ok: false, reason: "宿主设置文件不可读，直连级不可用（宿主模型服务不受影响）" });
   }
   const dutyBaseURL = trimNonEmpty(duty.dutyBaseURL);
   const dutyModel = trimNonEmpty(duty.dutyModel);
   if (!dutyBaseURL || !dutyModel) {
-    levels.push({ level: "config", ok: false, reason: "插件 config 未配置 dutyBaseURL/dutyModel（留空 = 不启用 ③ 级）" });
+    levels.push({ level: "config", ok: false, reason: "插件 config 未配置 dutyBaseURL/dutyModel（留空则不启用 config 级）" });
   } else {
     const apiKeyEnv = trimNonEmpty(duty.dutyApiKeyEnv) ?? "";
-    const key = resolveApiKey(apiKeyEnv, process.env, opts.credentialsPath ?? DSH_CREDENTIALS_PATH);
+    let key;
+    try {
+      key = resolveApiKey(apiKeyEnv, process.env, opts.credentialsPath ?? DSH_CREDENTIALS_PATH);
+    } catch (e) {
+      levels.push({ level: "config", ok: false, reason: `插件 config 的 key 读取失败（dutyApiKeyEnv=${apiKeyEnv}）` });
+      return levels;
+    }
     levels.push(key === null ? { level: "config", ok: false, reason: `duty key 未配置（dutyApiKeyEnv=${apiKeyEnv}）` } : {
       level: "config",
       ok: true,
@@ -791,7 +799,7 @@ function createLlmGateway(ctx, config, opts = {}) {
     const levels = resolveChain(ctx, duty, opts);
     const lvl = levels.find((l) => l.level === level);
     if (!lvl) {
-      return { via: "unavailable", degradation: [`${level}: 通道表里没有这一级`] };
+      return { via: "unavailable", degradation: [`${level}: 未知通道级`] };
     }
     if (!lvl.ok) {
       return { via: "unavailable", degradation: [`${level}: ${lvl.reason ?? "该级不可用"}`] };
@@ -963,7 +971,7 @@ function parseLlmJson(raw) {
     } catch {
     }
   }
-  return { ok: false, reason: "返回文本不是可解析的 JSON（已尝试剥 markdown 围栏、截取 JSON 段、截断补平）" };
+  return { ok: false, reason: "返回文本不是可解析的 JSON（已尝试去除 markdown 围栏、截取 JSON 段、截断补平）" };
 }
 function validateGenerateDraft(value, seed) {
   const fileIndex = /* @__PURE__ */ new Set();
@@ -1085,7 +1093,7 @@ async function orchestrateGenerate(deps, input) {
     throw new OrchestrateHttpError(
       503,
       "llm_unavailable",
-      `LLM 生成失败（模型解析降级链走全仍无产出）：${chain.join("；")}`,
+      `LLM 生成失败（降级链逐级尝试后仍无产出）：${chain.join("；")}`,
       { via: "unavailable", reasons: chain }
     );
   }
@@ -1139,7 +1147,7 @@ var REVIEW_NOTICE = "模型复核参考·不是验收依据";
 var REVIEW_BY = "模型复核";
 var RAW_TEXT_LIMIT2 = 2e4;
 var REVIEW_SINGLE_MSG = "当前只有一个可用模型通道，没法换模型给意见";
-var REVIEW_BUSY_MSG = "上一条模型复核请求还在跑，等它出结果再点";
+var REVIEW_BUSY_MSG = "上一条模型复核请求仍在执行，请待其完成后再发起";
 var CRITERIA_LIMIT = 64;
 var CRITERION_TEXT_LIMIT = 2e3;
 var CHANGED_FILES_LIMIT = 200;
@@ -1382,7 +1390,7 @@ async function orchestrateReview(deps, input) {
       throw new OrchestrateHttpError(
         503,
         "llm_unavailable",
-        `另一个模型这次没给出意见：${chain.join("；")}。可以再试一次。`,
+        `另一模型本次未产出意见：${chain.join("；")}。可重试。`,
         { via: "unavailable", reasons: chain }
       );
     }
@@ -1476,14 +1484,14 @@ function resolveStatic(webDir, rel) {
 async function serveStatic(request, response, webDir, rel, demoPath) {
   const hit = resolveStatic(webDir, rel);
   if (!hit) {
-    sendError(response, 404, "not_found", `没有这个 ui 资源：${rel}`);
+    sendError(response, 404, "not_found", `ui 资源不存在：${rel}`);
     return;
   }
   let body;
   try {
     body = await readFile(hit.file);
   } catch {
-    sendError(response, 404, "not_found", `没有这个 ui 资源：${rel}`);
+    sendError(response, 404, "not_found", `ui 资源不存在：${rel}`);
     return;
   }
   if (demoPath && hit.file.endsWith("index.html") && request.method !== "HEAD") {
@@ -1684,7 +1692,7 @@ function handleLlmStatus(gateway, response) {
   }
   if (status.via === "unavailable") {
     sendJson(response, 503, {
-      error: { code: "llm_unavailable", message: "生成通道当前不可用：还没有可用的模型服务，到设置里配好模型后可重试（画布与档案等其余功能不受影响）。" },
+      error: { code: "llm_unavailable", message: "生成通道当前不可用：尚无可用模型服务，请在设置中配置模型后重试（画布与档案等其余功能不受影响）。" },
       ...status
     });
     return;

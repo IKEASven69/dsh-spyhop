@@ -4535,7 +4535,7 @@ export function createApp(opts: AppOptions): AppHandle {
         toast(`已复检「${fid}」：${pass} 条体检运行完成${pass > 0 ? '——通过后预警按新基准重新比对' : ''}`);
       } else {
         toast('该类候选不支持直接采纳，请用「改后采纳」到对应页面处理。', 'err');
-        return;
+        return false;
       }
       await refreshInboxData(true);
       return true;
@@ -6123,7 +6123,9 @@ export function createApp(opts: AppOptions): AppHandle {
       : accId ? `验收 ${accId}` : eventKindLabel(ev.kind);
     const pillCls = mark ? ` check ${mark}` : isWaive ? ' check waived' : '';
     item.append(el(doc, 'span', `am-pill type${pillCls}`, pillText));
-    item.append(el(doc, 'span', 'am-tl-sum', ev.sum || '（无摘要）'));
+    const sum = el(doc, 'span', 'am-tl-sum', ev.sum || '（无摘要）');
+    if (ev.sum) sum.title = ev.sum; // 截断纪律：两行截断处悬浮必给全文
+    item.append(sum);
     if (turn) {
       const t = el(doc, 'span', `am-tl-turn ${turn.to === 'fail' ? 'to-fail' : 'to-pass'}`, turnLabel(turn));
       t.title = turn.to === 'fail'

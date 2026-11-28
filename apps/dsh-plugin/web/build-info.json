@@ -3,13 +3,13 @@
   "version": "0.2.0",
   "client_sha256": "343d9fa635681a5283c291a4734d1f1652aeeb86d28b751d59161feb24146f88",
   "web": {
-    "assets/index-DCK79nmR.css": "66da9d1f491d9649b0af332c785d67c742a8425f5372331c2e4f2b458b9816cc",
-    "assets/index-DM1CXXx_.js": "3c1e29397f18896a91ccbf41e947cf937b82691e3ce08dde61d8cfb0f8669de5",
+    "assets/index-BbD3c6eE.css": "74291ae8b63fc311472db400f1cac0163d1516c6aace08410871c3b6c0483907",
+    "assets/index-C3g7pr4p.js": "0716a661083387ab045fbc8e64a59fabd771b9d494877497d5df12a5cfff276e",
     "brand/NOTICE.md": "1a2eb2a18c480567295387da378534b442e1796d270bd5d47ceae1a8c2f4b724",
     "brand/whale-cheerful.webp": "117ed691623da550075056963764cee7a4cd14318d5ab87ce63d11926b83aa4b",
     "brand/whale-serious.webp": "2974cc4a814f6b1f95d907d22f62d9e0094dd7e538b6145e7c8a1dbb6154de34",
     "brand/whale-shy.webp": "87dea8920f550d75e68d189a816856fcc77379532a79c169cc766f02aeeb80f4",
     "brand/whalechan-standard-character-portrait.webp": "63d7c84cb5a8a7ec946f7dab7652397f8462b7e7e17389a6088e1112cd325e43",
-    "index.html": "b27f553760d9e12ee5ae0bc1676de1b240f6fe20351282fdc68c69ebdecd19a4"
+    "index.html": "4545c70e2718ed95a4f712d475e0256ec073920eaa715d0899f6dfd6d9ab4c57"
   }
 }
